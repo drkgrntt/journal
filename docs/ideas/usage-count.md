@@ -36,6 +36,7 @@ Shape of it: a read-only count query kept in the repo, run against production ov
 
 - With few accounts, a count isn't anonymous in any real sense. If it says 1, you may know who.
 - The privacy page (`internal/web/landings/privacy.templ`) says information is used "only to operate the journal." Add a plain sentence, for example: "I occasionally count totals across all accounts to see whether the journal is being used. I don't look at individual activity." Then keep it true. Looking at one account for billing or a reported bug is still operating the journal.
+- Deletes are permanent (since 2026-11-28), so "ever written" only sees writing that still exists.
 - A zero is not permission to be careless. Someone may come back much later, and someone who only reads or exports won't show in writing counts. Careful deploys and working backups hold while any account has writing.
 - Before a shutdown or domain change, email every account with plenty of notice and a chance to export, whatever the count says.
 - The count can fairly change how much ceremony something needs, such as whether downtime needs a heads-up.
@@ -44,7 +45,6 @@ Shape of it: a read-only count query kept in the repo, run against production ov
 
 - How to exclude your account and the seed one without putting an email address in the repo.
 - Is 90 days the right window?
-- Do deleted entries count toward "ever written"?
 - Should routine-created action items be left out? They appear without the person doing anything, so counting them would overstate use.
 
 ## Rough size

@@ -9,7 +9,7 @@ Shipped to production on 2026-11-17 (merged to `main`, migrations 000004-000008 
 - Active subscribers can switch to Lifetime from the profile (no credit for unused time), and the Stripe portal is configured to switch between monthly and annual. The portal switching was not confirmed in the hosted portal UI, so check it with a real subscription.
 - The live webhook endpoint must stay subscribed to `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, and `customer.subscription.deleted`.
 
-Replaces the per-feature "products" model (Routines, Custom Topics bought one-time) with a single subscription that unlocks a fixed set of paid features.
+This replaced the per-feature "products" model (Routines, Custom Topics bought one-time) with a single subscription that unlocks a fixed set of paid features.
 
 ## Principles
 
@@ -23,11 +23,11 @@ Replaces the per-feature "products" model (Routines, Custom Topics bought one-ti
 
 | Feature | Notes |
 |---|---|
-| Routines | existing |
-| Custom Topics | existing |
-| Reminder email | new. Opt-in; time of day customizable, default 08:00 in the user's timezone |
-| Themes | new. Very simple: a row of palette swatches + serif/sans toggle. No sliders, no previews |
-| Entry templates | new. User-written templates picked when starting a new entry; stored encrypted |
+| Routines | |
+| Custom Topics | |
+| Reminder email | Opt-in; time of day customizable, default 08:00 in the user's timezone |
+| Themes | Very simple: a row of palette swatches + serif/sans toggle. No sliders, no previews |
+| Entry templates | User-written templates picked when starting a new entry; stored encrypted |
 
 Open: S/M/L text size. Recommendation is to keep it **free** (partly accessibility; browser zoom covers it anyway). Flip if wanted.
 
@@ -69,12 +69,11 @@ Stripe's fee is about 13% of $3; acceptable, so monthly doesn't go lower. Per-us
 - To comp an account: `UPDATE users SET subscription_status = 'comped' WHERE email = '...';`. Comped and lifetime accounts ignore Stripe subscription events.
 - The `000004_subscriptions` migration backfills every existing user to a fresh 60-day trial, so comp the owner after running it.
 
-## Schema (one migration, idempotent guards per convention)
+## Schema
 
 On `users`: `subscription_status` (trialing | active | past_due | canceled | lifetime | comped), `trial_ends_at`, `current_period_end`, `stripe_subscription_id`, `timezone`, `theme`, `font_family`, `reminder_email_enabled`, `reminder_email_time`, `reminder_email_message` (encrypted).
 New table: `entry_templates` (encrypted body).
-`features` / `user_features`: stop reading them; drop in a later migration once nothing references them (existing rows are only the owner's).
-Entitlement is one method, `User.IsSubscribed()` (status + dates + grace), replacing `HasFeature(code)`. `RequireFeature(code)` becomes `RequireSubscription()`. Locations today: `middleware/requireFeature.go`, `recurringActionItem.controller.go:174-175`, `customJournalType.controller.go:72-73`, `actionItems/page.templ:22`, `dashboard/dashboardPage.templ:115`, `profile/profile.templ` (feature store UI).
+Entitlement is one method, `User.IsSubscribed()` (status + dates + grace), enforced on routes by `middleware.RequireSubscription`.
 
 ## Stripe
 
@@ -83,23 +82,3 @@ Entitlement is one method, `User.IsSubscribed()` (status + dates + grace), repla
 - Prices are found by lookup key (`contour_monthly`, `contour_annual`, `contour_lifetime`), not env price IDs. `go run cmd/stripesetup/stripesetup.go` creates the products/prices and a portal configuration if missing; it's safe to re-run and refuses a live key without `CONFIRM_LIVE=yes`.
 - The period end is read from the subscription items (`items.data[].current_period_end`), per Stripe's current API.
 - Verify real behavior against a Stripe test account before relying on docs (per CLAUDE.md).
-- `Feature.StripePriceID` goes away with the feature tables in a later branch.
-
-## Copy to rewrite (state the model plainly)
-
-- `internal/web/landings/about.templ:24` ("No subscriptions, ever")
-- `internal/blog/entries/what-is-contour-journal.md:37-39` (subscription fatigue / "pay once" / "modular features")
-- Landing page routines blurb: re-check for "paid"/"module" wording
-- `CLAUDE.md` "Built and used by one person" bullet ("no subscriptions, pay once") and the Stripe/feature architecture notes
-- `profile.templ` feature store UI becomes a plan section (status, trial end, manage link)
-
-## Suggested branch order
-
-1. `subscription-schema-stripe`: migration, `IsSubscribed`, checkout/portal/webhooks, plan section on profile, comp the owner.
-2. `subscription-gating`: swap `RequireFeature`/`HasFeature` for the subscription check on Routines and Custom Topics, plus lapse behavior and grace banner.
-3. `themes`
-4. `entry-templates`
-5. `reminder-email`
-6. `subscription-copy`: about, blog, landing, CLAUDE.md.
-
-Each is gated on an explicit go-ahead to merge/deploy.

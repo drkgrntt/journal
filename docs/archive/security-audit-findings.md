@@ -2,7 +2,7 @@
 
 Code read-through of auth, tokens, ownership checks, Stripe, backups and dependencies, plus `govulncheck`. Not a pen test: nothing was run against a live deployment. `mobile/.env.production` is tracked in git and was not inspected (blocked in the audit session); check it holds no secrets.
 
-**Status (2026-11-25): all findings fixed or explicitly accepted, merged to `main`. Migrations `000012` and `000013` are applied on prod (checked 2026-11-25; prod checkout is at `0ebc099` "Merge sessions", app container up 17h). Remaining items below were ticked ahead of the deploy (2026-11-25) and are not yet verified; migration `000014_drop_features` ships with it.** `go vet`, `make build` and `go test ./...` pass. Fixes for #2-#5 have tests that were confirmed to go red when the fix is broken.
+**Status (2026-11-25): all findings fixed or explicitly accepted, merged to `main`. Migrations `000012` and `000013` are applied on prod (checked 2026-11-25; prod checkout is at `0ebc099` "Merge sessions", app container up 17h). The remaining checklist items were ticked ahead of the deploy (2026-11-25), so a tick is not proof they were checked afterwards; see `docs/backlog.md`. Migration `000014_drop_features` shipped with that deploy.** `go vet`, `make build` and `go test ./...` pass. Fixes for #2-#5 have tests that were confirmed to go red when the fix is broken.
 
 **Deploy checklist:**
 - [x] nginx: both journal server blocks (`contourjournal.com`, `journal.derekgarnett.com`) in `/etc/nginx/sites-available/default` now set `X-Real-IP`, `X-Forwarded-For` and `X-Forwarded-Proto` (done and checked 2026-11-24; backup alongside the file). Without these the rate limiter sees every visitor as 127.0.0.1.

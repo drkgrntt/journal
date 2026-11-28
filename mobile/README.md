@@ -17,7 +17,6 @@ The user agent is client-controlled, so this is presentation, not enforcement.
 cd mobile
 npm install
 cp .env.example .env          # then set CONTOUR_URL to your dev server's port
-npx cap add android
 npx cap sync
 npx cap open android          # run from Android Studio
 ```

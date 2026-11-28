@@ -1,6 +1,6 @@
 # Ideas: keeping good days visible
 
-Status: ideas only, nothing built. Written 2026-11-26 from reading the code. Nothing here was run or tested on a device.
+Status: ideas only. Written 2026-11-26, trimmed 2026-11-28. Nothing here was run or tested on a device. The one related fix (standalone thankfuls in export) has shipped.
 
 **Problem:** bad days get written about more than good days, so the record leans negative.
 
@@ -8,7 +8,7 @@ Status: ideas only, nothing built. Written 2026-11-26 from reading the code. Not
 
 ## Conversation, 2026-11-26
 
-This section is where things stand now. The earlier code reading is kept below it, and where the two disagree, this section wins.
+This section is where things stand. Code notes follow it.
 
 ### The problem
 
@@ -46,11 +46,8 @@ Shapes considered:
 | Dense, plain page of all lines by month | Noticing repeats yourself, no counting | No warmth at a glance, a bit generic |
 | Ordinary list page (`ListPage` in `thankful/list.templ`, not routed) | Ownership: you can always get to them | Not a way of reflecting |
 
-**Thankfuls in export.** Confirmed in code: `exportJournals` (`internal/controllers/profile.controller.go`) only includes thankfuls attached to an entry. Standalone ones are left out.
-
 ### Where we landed
 
-- Fix the export so standalone thankfuls are included.
 - Move thankfuls above actions.
 - Offer the two suggested routines.
 - A reflection view for thankfuls, with the word cloud as the leading candidate: size shows what keeps coming up, tapping a word shows a few of its lines. If real data makes the cloud mush, the jar works on its own.
@@ -87,123 +84,38 @@ Shapes considered:
 
 | Piece | Size |
 | --- | --- |
-| Standalone thankfuls in export | Small |
 | Move thankfuls above actions | Small |
 | Suggested routines | Small |
 | Thankful reflection view | Medium |
 
 ---
 
-## Earlier code reading
+## Code notes
 
-## Where the ideas don't match the app today
+For ideas that are not in "Where we landed". They are not planned.
 
-- **There is no nudge notification.** The app has no web push at all (no subscriptions, no `push` handler in `sw.js`). The only nudge is the paid reminder email. "Reminders" in the app are your own notes, shown as a card on the Today tab and new-entry page.
-- **Some charts already aggregate by day**, and some don't (table below).
-- **Entry templates can't make a tap-only check-in.** A template is a name and a block of body text. It can't set a rating or offer chips.
-- **A rating-only entry already mostly works.** Tap a rating, tap Done, leave the text empty.
-- **A thankful that isn't attached to an entry is hard to see again** (details under idea 3).
+### Charting by day instead of by entry
 
-## Summary
+Stops one hard day counting several times. It can't add good days that were never logged.
 
-| Idea | Size | Suggested order |
-| --- | --- | --- |
-| 1. Chart by day | Small to medium | First. Check-ins would otherwise skew per-entry charts. |
-| 3. Thankfuls as the prompt | Small | Second |
-| 2. Cheap check-in | Medium (large with web push) | Third |
+- Already by day: calendar, year in pixels, rating flow, both comparison charts.
+- Still per entry: how you tend to feel, rating by topic, week by time of day, what you're writing about.
+- Rating flow draws over empty days (`spanGaps: true` in `moodChart.js`).
+- No data model change. Pure logic goes in `internal/patterns/`.
+- If built: use the mean for a day, rounded half up as `bucketDaysByRating` does.
 
-One limit applies to all three: charting by day stops a hard day counting several times, but it can't add the good days that were never logged. Only ideas 2 and 3 address that.
+### A cheap check-in
 
----
+- A check-in can be an ordinary `Journal` with a rating and little or no text. Rating-only entries already save, including offline.
+- Entry templates are the wrong fit: text only, paid, unavailable offline.
+- If built: a small separate view posting to `POST /api/journal` with a `draftId`, added to `sw.js` (`warm`, `SHELL_PATHS`). Chips as entry text, never `Journal.Metadata` (plaintext).
+- `RequireAuth` redirects a signed-out visitor to login without remembering where they were going.
 
-## 1. Chart by day, not by entry
+### Thankfuls
 
-### How it fits
-
-Chart handlers are in `internal/controllers/dashboard*.go`, pure logic is in `internal/patterns/`, drawing is in `internal/web/assets/js/components/`.
-
-| Pattern | Counts today | Change needed |
-| --- | --- | --- |
-| Calendar (rating) | Day average (computed in the browser) | None |
-| Year in pixels | Day average (`patterns.DailyRatings`) | None |
-| Rating flow | Day average | **Gaps are drawn over** (see below) |
-| Rating vs thankfulness | Days | None |
-| Rating vs action completion | Days | None |
-| How you tend to feel | **Entries** | Count days by rounded average |
-| Rating by topic | **Entries** | One value per topic per day, then average |
-| Week by time of day | **Entries** | One value per day per time block |
-| What you're writing about | **Entries** | Count days per topic |
-| Calendar (wrote / thankful / did) | Items per day, on purpose | Probably none |
-| Routines you've done | Completions, not ratings | None |
-
-**Gaps:** `getMoodChart` already sends `null` for empty days, but `moodChart.js` sets `spanGaps: true`, which draws the line straight across them. No chart turns an empty day into zero.
-
-### What would change
-
-- **Data model:** none.
-- **Queries:** no new ones. `days` windows and filters stay the same.
-- **Logic:** reuse or extend `patterns.DailyRatings`. Update `ComputeWeekByTime` and `ComputeRatingDistribution` inputs, `getMoodByTopic` and `getTopicDistribution`, with tests in `internal/patterns/`.
-- **UI:** set `spanGaps: false`. Change "entries" wording in tooltips (`ratingDistribution.js`, `weekByTime.js`, `yearInPixels.js`, `ratingCalendar.js`) and in the descriptions in `dashboardPage.templ`.
-- **Encryption:** no impact if handlers select only date, rating and topic.
-
-### Open questions and tradeoffs
-
-- **Is a mean the right day value?** An awful morning and a great evening become "fine". The alternative (last rating of the day) hides more. Recommendation: mean.
-- **Rounding for distribution:** a 3.5 day has to land somewhere. The comparison charts already round half up (`bucketDaysByRating`). Reuse that.
-- **With gaps on, sparse weeks become isolated dots.** That is honest, but the line chart will look broken up.
-- **Week by time:** the "faint under 3" rule would mean 3 days. More squares will be faint.
-- **Topic charts:** a day with two topics counts once in each. Day counts won't add up to total days.
-
-### Noticed while reading (separate from this idea)
-
-- **Privacy:** the rating calendar sends whole journal records to the page as JSON, including decrypted entry text (`getCalendar`, `calendar-journals` in `ratingCalendar.templ`). It only needs date and rating. It goes only to the signed-in owner, but it is more exposure than needed and worth fixing on its own.
-- `getMoodChart`, `getMoodByTopic`, `getTopicDistribution` and both comparison handlers also load (and decrypt) entry text they don't use.
-- The default Rating flow view ends at the start of today, so today's entries are missing.
-
-**Size:** small if limited to the four per-entry charts and the gap setting. Medium with the cleanup above.
-
----
-
-## 2. Cheap good-day logging
-
-### How it fits
-
-- A check-in can be an ordinary `Journal` (`internal/models/journal.model.go`): date, rating, topic, empty or one-line `Entry`. It then shows up in every pattern, the journal list and export with no extra work.
-- Rating buttons already exist (`internal/web/journal/form.templ`, `ratingPicker.js`). Date defaults to now and topic to General.
-- Offline support already exists for entries (`autosave.js`, `utils/drafts.js`) and thankfuls (`utils/outbox.js`).
-
-### Template system or separate?
-
-**Recommendation: separate, small view.** The template system (`entryTemplate.model.go`, `templatePicker.js`) is the wrong fit:
-
-- Text only, no rating or chips.
-- Paid. A basic way to log a good day arguably belongs in the free core.
-- Fetched at runtime and unavailable offline, by design.
-- Picking one fills the textarea and focuses it, which opens the keyboard.
-
-### What would change
-
-- **UI:** a new Templ view with rating buttons, chips, one optional line and Save. Either its own route (such as `/check-in`) or a compact mode on the Today tab.
-- **Handler:** can post to the existing `POST /api/journal`, including `draftId`. A new view route needs `RequireAuth`.
-- **Offline:** a new route must be added to `sw.js` (`warm`, `SHELL_PATHS`).
-- **Chips:** the open design choice.
-
-| Where chips are stored | Data model | Encryption | Notes |
-| --- | --- | --- | --- |
-| Joined into `Entry` text | None | Already encrypted | Simplest. Recommended to start. |
-| Each chip becomes a thankful | None | Already encrypted | Only fits "good thing" chips |
-| New table of your own chips | Migration, management screen | Names must be encrypted | Most work |
-| `Journal.Metadata` | None | **Plaintext jsonb** | Avoid for anything personal |
-
-### Offline rating-only entries
-
-A rating-only entry submitted offline used to be dropped. Fixed in `autosave.js` after this doc was written (tests in `autosave.test.js`, not checked in a real browser): pressing Done now keeps the draft even with no text. A check-in view that doesn't reuse `autosave.js` needs the same behavior.
-
-### Deep link from the nudge
-
-- **Email (what exists):** the link in `internal/emails/reminder.templ` goes to `/dashboard`. Pointing it at the check-in is a small change. It could be a setting.
-- **Signed out:** `RequireAuth` redirects to login without remembering where you were going.
-- **Native shell:** `mobile/` declares no app links, so an email link should open in the browser, not the app.
+- A thankful added before an entry is saved gets attached to it; otherwise it stays standalone.
+- Standalone thankfuls show only as a count in the calendar lens. `ListPage` in `thankful/list.templ` has no route.
+- The outbox doesn't send when a thankful was written, so an offline one is dated when it syncs.
 
 ### Web push, if wanted later
 
@@ -223,56 +135,3 @@ A rating-only entry submitted offline used to be dropped. Fixed in `autosave.js`
 - **Native push** would add a third party SDK (such as FCM) to the shell. That is a bigger privacy decision.
 
 Sources: [caniuse: notification actions](https://caniuse.com/mdn-api_notification_actions), [MDN: showNotification](https://developer.mozilla.org/en-US/docs/Web/API/ServiceWorkerRegistration/showNotification), [iOS web push requirements](https://progressivewebapps.com/background/ios-web-push/), [Android WebView push](https://code2native.com/blog/webview-push-notifications-android). The last two are third party write-ups. Verify on real devices before building.
-
-### Open questions and tradeoffs
-
-- Should check-ins look different from written entries in the journal list? An empty card may read as "unfinished".
-- Do they count in the "wrote" lens and "What you're writing about"? Without idea 1 and some choice here, they inflate General.
-- Fixed chips or your own? Fixed is cheaper but may feel generic.
-- Free or paid? Recommendation: free check-in. Any push or email nudge follows the current paid reminder.
-- A very easy check-in might replace writing on days you would have written. Only use will tell.
-
-**Size:** medium (view, chips as entry text, offline support, email link). Web push is a separate large piece.
-
----
-
-## 3. Thankfuls as the good-day prompt
-
-### How it fits
-
-- `Thankful` (`internal/models/thankfuls.model.go`) is already one encrypted line, with an optional `JournalID`.
-- The form (`internal/web/thankful/form.templ`) is already on the Today tab and new-entry page (`journal/new.templ`), after the journal form.
-- It already works offline through the outbox.
-- The calendar's "thankful" lens already shows days that have one.
-
-### What's different from what you might expect
-
-- A thankful added before an entry exists is attached if that entry is then saved. If not, it stays standalone.
-- **Standalone thankfuls show only as a count in the calendar lens.** No routed page lists them (`ListPage` in `thankful/list.templ` exists, but no route renders it).
-- **They are not in export.** `exportJournals` only includes thankfuls attached to entries. This looks like a gap worth fixing whatever happens with this idea.
-- **They don't affect any rating chart.** A thankful has no rating, and "Rating vs thankfulness" only looks at ones attached to rated entries.
-- **Offline dates:** the outbox doesn't send when a thankful was written, so it is dated when it syncs.
-
-### What would change
-
-- **UI:** a short prompt such as "One thing that went right?" with the existing input, placed above the journal form or on its own small view. Wording in `thankful/form.templ` and the heading in `journal/new.templ`.
-- **Data model:** none for the minimum version. Marking prompt answers separately would use `Thankful.Metadata` (a flag is fine in plaintext, text is not).
-- **Queries:** none for the prompt. Viewing standalone thankfuls needs a route with `RequireAuth`, scoped to the user and paginated (`getThankfuls` already does the last two).
-- **Export:** add standalone thankfuls.
-- **Offline:** send a created time, clamped on the server as `completedAt` is for action items.
-- **Encryption:** no change. `Thankful.Text` is already encrypted at rest, and the prompt itself adds no user text to the cached new-entry page. Offline thankfuls sit in plaintext in the on-device outbox until they sync, as they do now.
-
-### Open questions and tradeoffs
-
-- Replace "Today I'm Thankful For", or add a second prompt? Recommendation: reword the existing one rather than have two.
-- Prominence versus pressure: above the entry is easier to find but changes what the page asks first.
-- Is "visible in the thankful lens" enough? If good days should show in rating charts, the prompt needs an optional rating, and then it is really idea 2.
-- Should standalone thankfuls be browsable? That helps export and ownership, but a browsable "good things" list is a step toward resurfacing. Keep it something you go to, never something pushed at you.
-
-**Size:** small for the prompt alone. Small to medium with export, offline date and a list page.
-
----
-
-## How 2 and 3 could combine
-
-One small screen: rating buttons, then "one thing that went right" (optional, saved as a thankful on that check-in). Chips can wait. This reuses encrypted storage that exists, needs no migration, and tests whether the cheap path gets used before adding chips or push.
