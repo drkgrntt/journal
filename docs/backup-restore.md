@@ -27,8 +27,8 @@ Stop the app, restore into a new empty database, run the check above, point `.en
 
 ## Gaps
 
-- A failed backup is only written to the log. Nothing tells you. Consider an email on failure.
+- A failed backup emails `OWNER_EMAIL` (the step only; details are in the log). Nothing tells you if the app is down and no backup runs at all.
 - Backups are deleted after a year (`maxBackupYears`).
 - Old backups need the key they were made under (see `docs/key-rotation.md`).
 
-Size: an hour or so for the drill, small for the alert.
+Size of the drill: an hour or so.

@@ -8,14 +8,13 @@ Last gathered 2026-11-28.
 
 | Item | Size | Source |
 |---|---|---|
-| Processed email jobs, including feedback, are never purged and are stored unencrypted | Small | [data deletion](archive/data-deletion-fix.md) |
-| A failed backup is only logged, so nothing tells you | Small | [backup restore](backup-restore.md) |
 | Restore never tried with a real R2 backup | About an hour | [backup restore](backup-restore.md) |
 
 ## Unverified
 
 | Item | Source |
 |---|---|
+| Backup failure alert and email job purge: built, not deployed. After deploy, check `OWNER_EMAIL` is set and old jobs are gone | [backup restore](backup-restore.md) |
 | Stripe cancel on account deletion never tried in test mode | [data deletion](archive/data-deletion-fix.md) |
 | Monthly/annual switching in the Stripe portal | [subscription](subscription-plan.md) |
 | Post-deploy security checks (CSP console errors, login/reset, rate limit) were ticked before the deploy | [security audit](archive/security-audit-findings.md) |

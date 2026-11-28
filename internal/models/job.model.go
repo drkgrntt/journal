@@ -4,6 +4,9 @@ import (
 	"time"
 )
 
+// JobRetention is how long a finished job is kept. The privacy page states it.
+const JobRetention = 14 * 24 * time.Hour
+
 func init() {
 	registerModel(&Job{})
 }

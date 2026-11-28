@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"journal/internal/emails"
 	"journal/internal/logger"
 	"os"
 	"os/exec"
@@ -50,20 +51,46 @@ func dailyBackup() {
 		return
 	}
 
-	path, err := backup()
+	runBackup(backup, upload, pruneBackups, emailBackupFailure)
+}
+
+// runBackup dumps, uploads and prunes, calling alert with the name of the step
+// that failed. A failure nobody hears about looks the same as a working backup.
+func runBackup(dump func() (string, error), upload func(string) error, prune func() error, alert func(stage string)) {
+	fail := func(stage string, err error) {
+		logger.Error("Backup failed", "stage", stage, "error", err)
+		alert(stage)
+	}
+
+	path, err := dump()
 	if err != nil {
-		logger.Error("err", "backup failed", err)
+		fail("database dump", err)
 		return
 	}
 	// The dump lives in its own private directory; remove the whole thing.
 	defer os.RemoveAll(filepath.Dir(path))
 	if err := upload(path); err != nil {
-		logger.Error("upload failed", err)
+		fail("upload", err)
 		return
 	}
 
-	if err := pruneBackups(); err != nil {
-		logger.Error("prune failed", err)
+	if err := prune(); err != nil {
+		fail("removing old backups", err)
+	}
+}
+
+// emailBackupFailure tells the owner right away, without the job queue, since
+// the database may be what's broken. The error itself stays in the server log.
+func emailBackupFailure(stage string) {
+	_, _, err := emails.SendEmail(&emails.EmailConfig{
+		Recipients: []*emails.EmailRecipient{{Name: "Journal", Email: os.Getenv("OWNER_EMAIL")}},
+		Subject:    "Journal backup failed",
+		Content: emails.General(&emails.GeneralVariables{
+			Message: fmt.Sprintf("Today's backup failed at this step: %s. The details are in the app's log.", stage),
+		}),
+	})
+	if err != nil {
+		logger.Error("Unable to send backup failure email", "error", err)
 	}
 }
 

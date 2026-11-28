@@ -81,6 +81,15 @@ func Start() {
 		logger.Error("Error scheduling session pruning", "error", err.Error())
 	}
 
+	// Delete finished jobs, which hold email addresses and feedback messages
+	_, err = s.NewJob(
+		gocron.DurationJob(requestLogPruneInterval),
+		gocron.NewTask(pruneJobs),
+	)
+	if err != nil {
+		logger.Error("Error scheduling job pruning", "error", err.Error())
+	}
+
 	s.Start()
 }
 
