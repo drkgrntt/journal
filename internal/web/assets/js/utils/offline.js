@@ -53,6 +53,8 @@ async function clearOfflineData() {
 		Object.keys(localStorage)
 			.filter((key) => key.startsWith(WARMED_KEY) || key.startsWith("appearance-") || key.startsWith("grace-banner-dismissed-"))
 			.forEach((key) => localStorage.removeItem(key))
+		// Any "reveal for now" ends with the session.
+		sessionStorage.clear()
 	} catch {
 		// Nothing to clear.
 	}

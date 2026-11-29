@@ -289,6 +289,13 @@ templ appearanceSection(c *fiber.Ctx) {
 		hx-on::after-request="if (!event.detail.failed) { setAppearance(this.elements.theme.value, this.elements.fontFamily.value); handleHtmxSuccess(event, 'Saved!') }"
 	>
 		<h4>Appearance</h4>
+		<div class="checkField">
+			<input type="checkbox" id="dark-mode" onchange="setThemeMode(this.checked ? 'dark' : 'light')"/>
+			<label for="dark-mode">Dark mode</label>
+		</div>
+		<script>
+			document.getElementById('dark-mode').checked = currentEffectiveTheme() === 'dark'
+		</script>
 		if !user.IsSubscribed() {
 			<p>Colors and fonts are part of the plan; your saved choice comes back with it.</p>
 		}

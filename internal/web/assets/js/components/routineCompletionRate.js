@@ -49,7 +49,7 @@ function initRoutineCompletionRate() {
           },
           ticks: {
             callback: function(value, index) {
-              return shouldBlurText() ? '' : this.getLabelForValue(value);
+              return shouldBlurLabels() ? '' : this.getLabelForValue(value);
             }
           }
         },

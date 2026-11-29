@@ -25,15 +25,32 @@ templ Header(c *fiber.Ctx) {
 				</span>
 			</a>
 		</h1>
-		<button
-			type="button"
-			class="theme-toggle"
-			onclick="toggleTheme()"
-			aria-label="Switch between light and dark theme"
-			title="Switch between light and dark theme"
-		>
-			<i class="fa-solid fa-sun" aria-hidden="true"></i>
-			<i class="fa-solid fa-moon" aria-hidden="true"></i>
-		</button>
+		if CurrentUser(c) == nil {
+			<button
+				type="button"
+				class="header-toggle theme-toggle"
+				onclick="toggleTheme()"
+				aria-label="Switch between light and dark theme"
+				title="Switch between light and dark theme"
+			>
+				<i class="fa-solid fa-sun" aria-hidden="true"></i>
+				<i class="fa-solid fa-moon" aria-hidden="true"></i>
+			</button>
+		} else {
+			// Shown by utils/index.js only while blur mode is on.
+			<button
+				type="button"
+				id="reveal-toggle"
+				class="header-toggle reveal-toggle"
+				onclick="toggleRevealAll()"
+				aria-pressed="false"
+				aria-label="Reveal text for now"
+				title="Reveal text for now"
+				hidden
+			>
+				<i class="fa-solid fa-eye" aria-hidden="true"></i>
+				<i class="fa-solid fa-eye-slash" aria-hidden="true"></i>
+			</button>
+		}
 	</header>
 }

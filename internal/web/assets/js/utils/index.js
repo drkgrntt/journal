@@ -1,4 +1,5 @@
 export * from "./dates.js"
+import { revealActive } from "./blurState.js"
 
 export function setToWindow(key, item) {
 	window[key] = item
@@ -199,6 +200,11 @@ export function shouldBlurText() {
 }
 setToWindow("shouldBlurText", shouldBlurText)
 
+function shouldBlurLabels() {
+	return shouldBlurText() && !isRevealingAll()
+}
+setToWindow("shouldBlurLabels", shouldBlurLabels)
+
 // Shared by the dashboard's rating charts (mood-by-topic and the
 // month-view mood chart): Math.min(...[]) / Math.max(...[]) evaluate to
 // +/-Infinity for an empty values array, which produces an inverted/broken
@@ -336,12 +342,78 @@ function isEmptyField(element) {
 
 function applyBlur(element) {
 	const revealed = element.dataset.revealed === "true"
-	const blur = shouldBlurText() && !isEmptyField(element) && !revealed
+	const blur = shouldBlurText() && !isRevealingAll() && !isEmptyField(element) && !revealed
 	element.style.filter = blur ? "blur(3px)" : "none"
 }
 
-htmx.onLoad(function(_e) {
+// "Reveal for now" (the eye in the header) unblurs everything without touching
+// the saved setting. It lives in sessionStorage so it carries across pages, and
+// ends on a second tap, when the tab is hidden, or after sitting idle.
+function revealAllKey() {
+	return `blur-reveal-${currentUserId()}`
+}
+
+function isRevealingAll() {
+	return revealActive(sessionStorage.getItem(revealAllKey()), Date.now())
+}
+
+function refreshBlur() {
 	document.querySelectorAll("[can-blur]").forEach(applyBlur)
+	const button = document.getElementById("reveal-toggle")
+	if (!button) return
+	const revealing = isRevealingAll()
+	button.hidden = !shouldBlurText()
+	button.setAttribute("aria-pressed", String(revealing))
+	button.title = revealing ? "Blur text again" : "Reveal text for now"
+	button.setAttribute("aria-label", button.title)
+}
+
+// Charts hide their labels while blurred, so they redraw too.
+function redrawBlur() {
+	refreshBlur()
+	Object.values(window.Chart?.instances ?? {}).forEach(chart => chart.update())
+}
+
+function setRevealingAll(revealing) {
+	if (revealing) {
+		sessionStorage.setItem(revealAllKey(), String(Date.now()))
+	} else {
+		sessionStorage.removeItem(revealAllKey())
+		// Items tapped open one by one close along with it.
+		document.querySelectorAll("[can-reveal]").forEach(el => delete el.dataset.revealed)
+	}
+	redrawBlur()
+}
+
+function toggleRevealAll() {
+	setRevealingAll(!isRevealingAll())
+}
+setToWindow("toggleRevealAll", toggleRevealAll)
+
+for (const type of ["pointerdown", "keydown", "scroll"]) {
+	document.addEventListener(type, function() {
+		if (isRevealingAll()) sessionStorage.setItem(revealAllKey(), String(Date.now()))
+	}, { capture: true, passive: true })
+}
+
+setInterval(function() {
+	if (sessionStorage.getItem(revealAllKey()) && !isRevealingAll()) setRevealingAll(false)
+}, 5000)
+
+// Moving to another page also fires visibilitychange, right after pagehide;
+// only hiding the tab or app should end a reveal.
+let leavingPage = false
+window.addEventListener("pagehide", () => { leavingPage = true })
+window.addEventListener("pageshow", () => {
+	leavingPage = false
+	redrawBlur()
+})
+
+htmx.onLoad(refreshBlur)
+
+// The profile's blur checkbox saves itself; this applies it to the page.
+document.addEventListener("change", function(e) {
+	if (e.target.id === `blur-text-${currentUserId()}`) redrawBlur()
 })
 
 // Elements are blurred by default via CSS to avoid flashing sensitive text
@@ -376,6 +448,7 @@ function toggleReveal(element) {
 
 document.addEventListener("visibilitychange", function() {
 	if (!document.hidden) return
+	if (!leavingPage && isRevealingAll()) setRevealingAll(false)
 	document.querySelectorAll('[can-reveal][data-revealed="true"]').forEach(el => setRevealed(el, false))
 })
 

@@ -115,7 +115,8 @@ function applyNativeStatusBar(theme) {
 	} catch (e) {}
 }
 
-// The header's theme toggle (see header.templ) is a simple two-state
+// The light/dark control (the header button when signed out, the checkbox on
+// the profile's Appearance card when signed in) is a simple two-state
 // switch, not a three-way system/light/dark picker - it starts wherever
 // the system preference currently resolves to (no saved override yet) and
 // flips to an explicit choice from there. Which icon shows is handled
@@ -123,7 +124,10 @@ function applyNativeStatusBar(theme) {
 // attribute/media query as the rest of the palette), not JS, so it can
 // never drift out of sync with the actual applied theme.
 function toggleTheme() {
-	var next = currentEffectiveTheme() === "dark" ? "light" : "dark";
+	setThemeMode(currentEffectiveTheme() === "dark" ? "light" : "dark");
+}
+
+function setThemeMode(next) {
 	document.documentElement.setAttribute("data-theme", next);
 	localStorage.setItem("theme", next);
 	applyThemeColorMeta(next);

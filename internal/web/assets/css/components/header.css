@@ -53,7 +53,7 @@
 		color: var(--text-secondary-color);
 	}
 
-	.theme-toggle {
+	.header-toggle {
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
@@ -75,11 +75,11 @@
 		transition: background-color var(--duration-fast) var(--ease-standard);
 	}
 
-	.theme-toggle:hover {
+	.header-toggle:hover {
 		background-color: var(--surface-hover);
 	}
 
-	.theme-toggle:focus-visible {
+	.header-toggle:focus-visible {
 		outline: 2px solid var(--accent);
 		outline-offset: 2px;
 	}
@@ -88,7 +88,17 @@
 	   attribute/media query as theme/colors.css's palette flip (set by
 	   assets/js/theme.js) - never JS-driven, so it can't drift out of sync
 	   with the actual applied theme. */
-	.theme-toggle .fa-moon {
+	.theme-toggle .fa-moon,
+	.reveal-toggle .fa-eye-slash,
+	.reveal-toggle[aria-pressed="true"] .fa-eye {
+		display: none;
+	}
+
+	.reveal-toggle[aria-pressed="true"] .fa-eye-slash {
+		display: inline;
+	}
+
+	.reveal-toggle[hidden] {
 		display: none;
 	}
 }
