@@ -17,20 +17,13 @@ templ Nav(c *fiber.Ctx) {
 	<nav id="app-nav">
 		<ul class="list">
 			if CurrentUser(c) != nil {
-				<li class="list-item"><a class="link" href="/dashboard">Dashboard</a></li>
-				<li class="list-item"><a class="link" href="/journal">Journal</a></li>
-				<li class="list-item"><a class="link" href="/journal/new">Write</a></li>
-				<li class="list-item"><a class="link" href="/action-items">Actions</a></li>
+				// "in-tab-bar" links are hidden on phones, where the bottom bar
+				// already has them (components/tabBar.css).
+				<li class="list-item in-tab-bar"><a class="link" href="/dashboard">Today</a></li>
+				<li class="list-item in-tab-bar"><a class="link" href="/journal">Journal</a></li>
+				<li class="list-item in-tab-bar"><a class="link" href="/action-items">Actions</a></li>
 				<li class="list-item"><a class="link" href="/thankfuls">Thankfuls</a></li>
-				<li class="list-item"><a class="link" href="/reminders">Reminders</a></li>
-				<li class="list-item"><a class="link" href="/profile">Profile</a></li>
-				<li class="list-item">
-					<a
-						class="link"
-						href="#"
-						hx-post="/api/auth/logout"
-					>Logout</a>
-				</li>
+				<li class="list-item in-tab-bar"><a class="link" href="/profile">Profile</a></li>
 			} else {
 				<li class="list-item"><a class="link" href="/auth/login">Sign in</a></li>
 				<li class="list-item"><a class="link" href="/auth/register">Sign up</a></li>

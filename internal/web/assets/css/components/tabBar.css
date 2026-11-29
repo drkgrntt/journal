@@ -97,6 +97,10 @@
 }
 
 @media (max-width: 39.99rem) {
+	#app-nav .in-tab-bar {
+		display: none;
+	}
+
 	#app-nav .list-secondary {
 		display: flex;
 		margin-top: var(--space-2);

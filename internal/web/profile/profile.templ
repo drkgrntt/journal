@@ -351,6 +351,16 @@ templ routinesSection(c *fiber.Ctx) {
 	</div>
 }
 
+templ remindersSection() {
+	<div class="form">
+		<h4>Reminders</h4>
+		<p>Your own affirmations, verses, or prayers, shown above a new entry.</p>
+		<div class="field">
+			<a class="button" href="/reminders">Manage reminders</a>
+		</div>
+	</div>
+}
+
 templ entryTemplatesSection(c *fiber.Ctx) {
 	<div class="form">
 		<h4>Entry Templates</h4>
@@ -477,6 +487,7 @@ templ ProfilePage(c *fiber.Ctx) {
 				<h2 class="group-heading">Extras</h2>
 				<div class="forms">
 					@appearanceSection(c)
+					@remindersSection()
 					@routinesSection(c)
 					@entryTemplatesSection(c)
 					@reminderEmailSection(c)
@@ -490,6 +501,7 @@ templ ProfilePage(c *fiber.Ctx) {
 					@deleteAccountSection(c)
 				</div>
 			</section>
+			<button type="button" class="button" hx-post="/api/auth/logout" hx-swap="none">Log out</button>
 		</div>
 	}
 }
