@@ -61,14 +61,17 @@ func (l *windowLimiter) allow(key string, now time.Time) bool {
 // so the socket address is always the proxy's. Prefer X-Real-IP (set by the
 // proxy to the real peer); otherwise the LAST X-Forwarded-For entry, which is
 // the one the proxy appended (earlier entries are client-supplied).
+//
+// Header values are cloned because Fiber's strings point into a buffer that the
+// next request overwrites, and the limiter keeps the key.
 func clientKey(ctx *fiber.Ctx) string {
 	if ip := strings.TrimSpace(ctx.Get("X-Real-IP")); ip != "" {
-		return ip
+		return strings.Clone(ip)
 	}
 	if xff := ctx.Get("X-Forwarded-For"); xff != "" {
 		parts := strings.Split(xff, ",")
 		if ip := strings.TrimSpace(parts[len(parts)-1]); ip != "" {
-			return ip
+			return strings.Clone(ip)
 		}
 	}
 	return ctx.IP()

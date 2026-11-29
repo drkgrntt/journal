@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/gofiber/fiber/v2"
+	"github.com/valyala/fasthttp"
 )
 
 func rateLimitApp(max int) *fiber.App {
@@ -77,6 +78,27 @@ func TestClientKey(t *testing.T) {
 			}
 			if got != tt.want {
 				t.Errorf("clientKey = %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
+
+// Fiber header strings point into a buffer the next request reuses, and the
+// limiter keeps its keys long after the request ends.
+func TestClientKeySurvivesBufferReuse(t *testing.T) {
+	for _, header := range []string{"X-Real-IP", "X-Forwarded-For"} {
+		t.Run(header, func(t *testing.T) {
+			app := fiber.New()
+			req := &fasthttp.RequestCtx{}
+			req.Request.Header.Set(header, "1.1.1.1")
+			ctx := app.AcquireCtx(req)
+			defer app.ReleaseCtx(ctx)
+
+			key := clientKey(ctx)
+			req.Request.Header.Set(header, "2.2.2.2")
+
+			if key != "1.1.1.1" {
+				t.Errorf("stored key changed to %q, want 1.1.1.1", key)
 			}
 		})
 	}
