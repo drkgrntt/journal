@@ -13,15 +13,22 @@ Tap-to-reveal. Any read-only blurred text marked `can-blur can-reveal tabindex="
 - The journal list's entry text sits outside the card's link, so a tap reveals without opening the entry.
 - New read-only blurred text should get `can-reveal tabindex="0"` too, or it can only be read by turning blur off.
 
-## Deferred: "reveal for now" nav toggle
+## Reveal for now (free)
 
-A toggle in the nav that unblurs everything on screen for a while, for reading a whole list without tapping each item.
+An eye button in the header, shown to signed-in users while blur mode is on, unblurs everything.
 
-- Session-scoped (`sessionStorage` or in-memory). It must not change the saved `blur-text-<id>` setting.
-- Clears on tab close, after a few idle minutes, and when the tab is hidden, like a single reveal.
-- Likely implemented by making `applyBlur` also check a page-level "revealed all" flag, and re-running it over `[can-blur]`.
+- Held in `sessionStorage` (`blur-reveal-<userId>`), so it carries across pages and never changes the saved settings.
+- Ends on a second tap, when the tab or app is hidden, or after 3 idle minutes (`REVEAL_IDLE_MS`). Logout clears it.
+- Page navigation also fires `visibilitychange`, so a `pagehide` flag keeps that from ending it.
+- It took the header spot of the light/dark button. Signed-in users set light/dark on the profile's Appearance card (free); signed-out visitors keep the header button.
 
-**Revisit if** tapping individual items starts to feel tedious, for example when you find yourself tapping through a whole list. Not needed until then.
+## Choosing what to blur (paid)
+
+Under the profile's blur checkbox: entries and templates, actions and routines, thankfuls, reminders. All blurred by default.
+
+- Saved per device as the list of groups *not* blurred (`blur-shown-<userId>`), so anything new stays blurred.
+- Applies only when `<main>` has `data-blur-choices` (active plan, grace included). A lapsed plan blurs everything and keeps the choice.
+- Every `can-blur` element needs `blur-group="..."`; `web/profile/blur_test.go` fails without one. Pure rules are in `utils/blurState.js`.
 
 ## Ideas considered and rejected
 

@@ -28,6 +28,7 @@ This replaced the per-feature "products" model (Routines, Custom Topics bought o
 | Reminder email | Opt-in; time of day customizable, default 08:00 in the user's timezone |
 | Themes | Very simple: a row of palette swatches + serif/sans toggle. No sliders, no previews |
 | Entry templates | User-written templates picked when starting a new entry; stored encrypted |
+| Choosing what to blur | Per device. Blur mode itself and "reveal for now" stay free: [blur mode](blur-reveal.md) |
 
 Open: S/M/L text size. Recommendation is to keep it **free** (partly accessibility; browser zoom covers it anyway). Flip if wanted.
 

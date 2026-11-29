@@ -60,7 +60,6 @@ Not planned. Listed so they aren't rediscovered.
 - Thankful words: merge word stems, hide a word: [good days](ideas/good-day-logging.md)
 - Check-in view, charting by day, web push: [good days](ideas/good-day-logging.md)
 - Commonplace book app: [site copy](ideas/site-copy.md)
-- "Reveal for now" toggle: [blur mode](blur-reveal.md)
 - Offline follow-ups (unique index on `clientId`, refresh cached page after sync): [offline](offline-plan.md)
 - Text size setting (free or paid): [subscription](subscription-plan.md)
 - Topics over time and other patterns: [patterns](archive/patterns-dashboard-findings.md)
