@@ -123,6 +123,9 @@ templ baseWithHead(c *fiber.Ctx, h *Head) {
 				id="main-content"
 				class="main"
 				data-user-id={ id(c) }
+				if user := CurrentUser(c); user != nil && user.IsSubscribed() {
+					data-blur-choices
+				}
 				hx-on:htmx:after-request="handleHtmxError?.(event)"
 			>
 				@Nav(c)

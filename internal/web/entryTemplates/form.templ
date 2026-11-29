@@ -37,7 +37,7 @@ templ Form(c *fiber.Ctx, entryTemplate *models.EntryTemplate) {
 		<div class="field">
 			<label class="label" for="entry-template-name">Name</label>
 			<input
-				can-blur
+				can-blur blur-group="entries"
 				class="input"
 				name="name"
 				id="entry-template-name"
@@ -49,7 +49,7 @@ templ Form(c *fiber.Ctx, entryTemplate *models.EntryTemplate) {
 		<div class="field">
 			<label class="label" for="entry-template-body">Starting text</label>
 			<textarea
-				can-blur
+				can-blur blur-group="entries"
 				placeholder={ "What happened\n\nHow it felt\n\nWhat I need" }
 				class="textarea"
 				name="body"

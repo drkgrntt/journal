@@ -143,7 +143,7 @@ templ Form(c *fiber.Ctx, journal *models.Journal) {
 			// For writing recognition, reference this
 			// https://codepen.io/tomapaunovic/pen/BapVoqb?anon=true&view=pen
 			<textarea
-				can-blur
+				can-blur blur-group="entries"
 				rows="8"
 				name="entry"
 				class="textarea"

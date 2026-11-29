@@ -87,6 +87,7 @@ function pendingItem(kind, op) {
 	const text = document.createElement("p")
 	text.className = op.isComplete ? "text completed" : "text"
 	text.setAttribute("can-blur", "")
+	text.setAttribute("blur-group", kind === "action" ? "actions" : "thankfuls")
 	text.setAttribute("can-reveal", "")
 	text.tabIndex = 0
 	text.textContent = op.text

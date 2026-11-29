@@ -218,6 +218,33 @@ templ blurTextToggle(c *fiber.Ctx) {
 	</div>
 }
 
+// blurChoices is shown and filled in by utils/index.js while blur mode is on.
+// The group values match the blur-group attributes in the views.
+templ blurChoices(c *fiber.Ctx) {
+	<div id="blur-choices" hidden>
+		if web.CurrentUser(c).IsSubscribed() {
+			<fieldset>
+				<legend class="label">Choose what to blur</legend>
+				for _, group := range blurGroups {
+					<div class="checkField">
+						<input type="checkbox" id={ "blur-choice-" + group.Value } data-blur-choice={ group.Value } checked/>
+						<label for={ "blur-choice-" + group.Value }>{ group.Label }</label>
+					</div>
+				}
+			</fieldset>
+		} else {
+			<small>Choosing what to blur is part of the plan.</small>
+		}
+	</div>
+}
+
+var blurGroups = []web.LabelValue[string]{
+	{Label: "Entries and templates", Value: "entries"},
+	{Label: "Actions and routines", Value: "actions"},
+	{Label: "Thankfuls", Value: "thankfuls"},
+	{Label: "Reminders", Value: "reminders"},
+}
+
 templ exportSection(c *fiber.Ctx) {
 	<div class="form">
 		<h4>Export Your Journal</h4>
@@ -481,6 +508,7 @@ templ ProfilePage(c *fiber.Ctx) {
 		<div id="profile-page">
 			<h1 class="heading">Profile</h1>
 			@blurTextToggle(c)
+			@blurChoices(c)
 			<section class="group">
 				<h2 class="group-heading">Account</h2>
 				<div class="forms">

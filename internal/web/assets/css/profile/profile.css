@@ -44,6 +44,19 @@
 		gap: 1rem;
 	}
 
+	#blur-choices fieldset {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: var(--space-3);
+		border: none;
+
+		legend {
+			width: 100%;
+			text-align: center;
+		}
+	}
+
 	.plan-options {
 		display: flex;
 		flex-wrap: wrap;

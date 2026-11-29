@@ -29,7 +29,7 @@ templ Form(c *fiber.Ctx, reminder *models.Reminder) {
 	>
 		<div class="field">
 			<textarea
-				can-blur
+				can-blur blur-group="reminders"
 				placeholder="An affirmation, a verse, a prayer..."
 				class="input"
 				name="text"

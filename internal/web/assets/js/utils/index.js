@@ -1,5 +1,5 @@
 export * from "./dates.js"
-import { revealActive } from "./blurState.js"
+import { groupBlurred, parseShown, revealActive } from "./blurState.js"
 
 export function setToWindow(key, item) {
 	window[key] = item
@@ -200,8 +200,24 @@ export function shouldBlurText() {
 }
 setToWindow("shouldBlurText", shouldBlurText)
 
+// Paid users can leave some groups unblurred. Like the main setting it's per
+// device; <main data-blur-choices> is rendered only with an active plan.
+function shownGroupsKey() {
+	return `blur-shown-${currentUserId()}`
+}
+
+function blursGroup(group) {
+	return groupBlurred({
+		enabled: shouldBlurText(),
+		choices: document.querySelector("[data-blur-choices]") !== null,
+		shown: parseShown(localStorage.getItem(shownGroupsKey())),
+		group,
+	})
+}
+
+// The routine chart's labels are routine text.
 function shouldBlurLabels() {
-	return shouldBlurText() && !isRevealingAll()
+	return blursGroup("actions") && !isRevealingAll()
 }
 setToWindow("shouldBlurLabels", shouldBlurLabels)
 
@@ -342,7 +358,7 @@ function isEmptyField(element) {
 
 function applyBlur(element) {
 	const revealed = element.dataset.revealed === "true"
-	const blur = shouldBlurText() && !isRevealingAll() && !isEmptyField(element) && !revealed
+	const blur = blursGroup(element.getAttribute("blur-group")) && !isRevealingAll() && !isEmptyField(element) && !revealed
 	element.style.filter = blur ? "blur(3px)" : "none"
 }
 
@@ -357,8 +373,20 @@ function isRevealingAll() {
 	return revealActive(sessionStorage.getItem(revealAllKey()), Date.now())
 }
 
+// The profile's "Choose what to blur" boxes, shown while blur mode is on.
+function refreshBlurChoices() {
+	const section = document.getElementById("blur-choices")
+	if (!section) return
+	section.hidden = !shouldBlurText()
+	const shown = parseShown(localStorage.getItem(shownGroupsKey()))
+	section.querySelectorAll("input[data-blur-choice]").forEach(box => {
+		box.checked = !shown.includes(box.dataset.blurChoice)
+	})
+}
+
 function refreshBlur() {
 	document.querySelectorAll("[can-blur]").forEach(applyBlur)
+	refreshBlurChoices()
 	const button = document.getElementById("reveal-toggle")
 	if (!button) return
 	const revealing = isRevealingAll()
@@ -413,7 +441,13 @@ htmx.onLoad(refreshBlur)
 
 // The profile's blur checkbox saves itself; this applies it to the page.
 document.addEventListener("change", function(e) {
-	if (e.target.id === `blur-text-${currentUserId()}`) redrawBlur()
+	const group = e.target.dataset.blurChoice
+	if (group) {
+		const shown = parseShown(localStorage.getItem(shownGroupsKey())).filter(g => g !== group)
+		if (!e.target.checked) shown.push(group)
+		localStorage.setItem(shownGroupsKey(), JSON.stringify(shown))
+	}
+	if (group || e.target.id === `blur-text-${currentUserId()}`) redrawBlur()
 })
 
 // Elements are blurred by default via CSS to avoid flashing sensitive text

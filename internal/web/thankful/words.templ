@@ -38,7 +38,7 @@ templ WordsPage(c *fiber.Ctx) {
 								hx-target="#word-lines"
 								hx-swap="innerHTML show:top"
 							>
-								<span can-blur can-reveal>{ word.Label }</span>
+								<span can-blur blur-group="thankfuls" can-reveal>{ word.Label }</span>
 							</button>
 						</li>
 					}
@@ -60,7 +60,7 @@ templ WordLines(thankfuls []*models.Thankful) {
 						{ thankful.CreatedAt.Format("2006-01-02") }
 					</span>
 				</div>
-				<p can-blur can-reveal tabindex="0">{ thankful.Text }</p>
+				<p can-blur blur-group="thankfuls" can-reveal tabindex="0">{ thankful.Text }</p>
 			</li>
 		}
 	</ul>
