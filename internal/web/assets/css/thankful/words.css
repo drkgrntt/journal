@@ -1,0 +1,77 @@
+#thankful-words-page {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-8);
+	max-width: 40rem;
+	margin: 0 auto;
+
+	.heading {
+		font-size: var(--text-2xl);
+		font-weight: var(--font-semibold);
+	}
+
+	.word-cloud {
+		position: relative;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: center;
+		gap: var(--space-1);
+
+		/* Set by thankful/cloud.js, which positions each word. */
+		&.laid-out {
+			display: block;
+
+			li {
+				position: absolute;
+				white-space: nowrap;
+			}
+		}
+	}
+
+	.word {
+		min-height: auto;
+		padding: 5px 4px;
+		border-color: transparent;
+		background-color: transparent;
+		color: var(--text-color);
+		font-weight: var(--font-normal);
+		line-height: 1.1;
+
+		&:hover {
+			background-color: var(--surface-hover);
+			border-color: transparent;
+		}
+	}
+
+	/* The app colours spans itself; these take the size's colour instead. */
+	.word span {
+		color: inherit;
+	}
+
+	.size-1 { font-size: var(--text-sm); }
+	.size-2 { font-size: var(--text-lg); }
+	.size-3 { font-size: var(--text-2xl); }
+	.size-4 { font-size: var(--text-3xl); color: var(--accent); font-weight: var(--font-semibold); }
+	.size-5 { font-size: clamp(2.5rem, 9vw, 3.5rem); color: var(--accent); font-weight: var(--font-semibold); }
+
+	/* Keeps the first line clear of the top bar when scrolled to. */
+	#word-lines {
+		scroll-margin-top: 5rem;
+	}
+
+	.word-lines {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-3);
+
+		.line {
+			border-bottom: 1px solid var(--border-color);
+		}
+
+		.created {
+			font-size: var(--text-xs);
+			font-style: italic;
+		}
+	}
+}

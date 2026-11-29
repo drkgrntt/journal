@@ -28,6 +28,7 @@ templ EntryBody(c *fiber.Ctx) {
 		<div class="right-margin">
 			<div class="thankfuls">
 				<h3 class="heading">Today I'm Thankful For</h3>
+				<a href="/thankfuls">See your words</a>
 				@thankful.Form(c, nil, nil)
 				@thankful.List(c, []*models.Thankful{})
 			</div>

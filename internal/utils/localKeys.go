@@ -37,6 +37,7 @@ const (
 	LocalCustomJournalTypes   = "customJournalTypes"
 	LocalThankful             = "thankful"
 	LocalThankfuls            = "thankfuls"
+	LocalThankfulWords        = "thankfulWords"
 
 	LocalBlog  = "blog"
 	LocalBlogs = "blogs"

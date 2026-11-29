@@ -26,7 +26,7 @@ Last gathered 2026-11-28.
 | Item | Size | Source |
 |---|---|---|
 | Try a routine as the good-day cue for a month (no code) | None | [good days](ideas/good-day-logging.md) |
-| Thankful reflection view | Medium | [good days](ideas/good-day-logging.md) |
+| Thankful words: check on real data that small words aren't filler | A look | [good days](ideas/good-day-logging.md) |
 | Rewrite landing page and blog copy | Writing | [site copy](ideas/site-copy.md) |
 | `make usage` count, plus a privacy page sentence | Small | [usage count](ideas/usage-count.md) |
 
@@ -57,6 +57,7 @@ All from [mobile](../mobile/README.md): icons and splash, store billing rules, m
 
 Not planned. Listed so they aren't rediscovered.
 
+- Thankful words: merge word stems, hide a word: [good days](ideas/good-day-logging.md)
 - Check-in view, charting by day, web push: [good days](ideas/good-day-logging.md)
 - Commonplace book app: [site copy](ideas/site-copy.md)
 - "Reveal for now" toggle: [blur mode](blur-reveal.md)

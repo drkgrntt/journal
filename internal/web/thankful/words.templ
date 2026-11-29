@@ -1,0 +1,67 @@
+package thankful
+
+import (
+	"fmt"
+	"github.com/gofiber/fiber/v2"
+	"journal/internal/models"
+	"journal/internal/utils"
+	"journal/internal/web"
+	"journal/internal/words"
+)
+
+func getWords(c *fiber.Ctx) []words.Word {
+	cloud := utils.GetLocal[[]words.Word](c, utils.LocalThankfulWords)
+	if cloud == nil {
+		return nil
+	}
+	return *cloud
+}
+
+templ WordsPage(c *fiber.Ctx) {
+	@web.Base(c, nil) {
+		<div id="thankful-words-page">
+			<h1 class="heading">Thankfuls</h1>
+			if len(getWords(c)) == 0 {
+				<p>Nothing here yet. Thankfuls you write will gather here.</p>
+			} else {
+				<ul class="word-cloud">
+					for _, word := range getWords(c) {
+						<li data-size={ fmt.Sprint(word.Size) }>
+							// The word is posted, not put in the URL, so it can't
+							// end up in a server log. show:top
+							// scrolls to the lines, which load below the cloud.
+							<button
+								type="button"
+								class={ "word", fmt.Sprintf("size-%d", word.Size) }
+								hx-post="/api/thankfuls/words"
+								hx-vals={ templ.JSONString(map[string]string{"word": word.Key}) }
+								hx-target="#word-lines"
+								hx-swap="innerHTML show:top"
+							>
+								<span can-blur can-reveal>{ word.Label }</span>
+							</button>
+						</li>
+					}
+				</ul>
+				<div id="word-lines" aria-live="polite"></div>
+				<script type="module" src={ web.AssetURL("/assets/js/thankful/cloud.js") }></script>
+			}
+		</div>
+	}
+}
+
+// WordLines is the few whole thankfuls shown for a tapped word.
+templ WordLines(thankfuls []*models.Thankful) {
+	<ul class="word-lines">
+		for _, thankful := range thankfuls {
+			<li class="line">
+				<div class="created">
+					<span data-date={ thankful.CreatedAt.Format("2006-01-02 15:04 -0700") }>
+						{ thankful.CreatedAt.Format("2006-01-02") }
+					</span>
+				</div>
+				<p can-blur can-reveal tabindex="0">{ thankful.Text }</p>
+			</li>
+		}
+	</ul>
+}

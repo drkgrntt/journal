@@ -7,6 +7,8 @@ import (
 	"journal/internal/models"
 	"journal/internal/utils"
 	thankfulViews "journal/internal/web/thankful"
+	"journal/internal/words"
+	"math/rand/v2"
 	"net/http"
 
 	"github.com/a-h/templ"
@@ -81,9 +83,67 @@ func (c *ThankfulController) getThankfuls(ctx *fiber.Ctx) error {
 	return ctx.Next()
 }
 
+// linesPerWord is how many whole thankfuls a tapped word shows.
+const linesPerWord = 5
+
+// allThankfuls loads every thankful the user has written, decrypted, along with
+// their texts in the same order. There's no limit on purpose: the words come
+// from all of them.
+func (c *ThankfulController) allThankfuls(userID uuid.UUID) ([]*models.Thankful, []string, error) {
+	var thankfuls []*models.Thankful
+	err := c.db.
+		Select("text", "is_encrypted", "created_at").
+		Where("creator_id = ?", userID).
+		Find(&thankfuls).Error
+	if err != nil {
+		return nil, nil, err
+	}
+	texts := make([]string, len(thankfuls))
+	for i, t := range thankfuls {
+		texts[i] = t.Text
+	}
+	return thankfuls, texts, nil
+}
+
+func (c *ThankfulController) getThankfulWords(ctx *fiber.Ctx) error {
+	user := utils.GetLocal[models.User](ctx, utils.LocalCurrentUser)
+	// The page and its lines hold decrypted text; keep them out of caches.
+	ctx.Set(fiber.HeaderCacheControl, "no-store")
+
+	_, texts, err := c.allThankfuls(user.ID)
+	if err != nil {
+		utils.SetRequestError(ctx, err)
+		return ctx.Status(http.StatusInternalServerError).SendString("Error loading thankfuls")
+	}
+	cloud := words.Cloud(texts, rand.New(rand.NewPCG(rand.Uint64(), rand.Uint64())))
+	ctx.Locals(utils.LocalThankfulWords, &cloud)
+
+	return ctx.Next()
+}
+
+func (c *ThankfulController) getThankfulWordLines(ctx *fiber.Ctx) error {
+	user := utils.GetLocal[models.User](ctx, utils.LocalCurrentUser)
+	ctx.Set(fiber.HeaderCacheControl, "no-store")
+
+	thankfuls, texts, err := c.allThankfuls(user.ID)
+	if err != nil {
+		utils.SetRequestError(ctx, err)
+		return ctx.Status(http.StatusInternalServerError).JSON(fiber.Map{"message": "Error loading thankfuls"})
+	}
+	matches := words.Matching(texts, ctx.FormValue("word"))
+	rand.Shuffle(len(matches), func(i, j int) { matches[i], matches[j] = matches[j], matches[i] })
+
+	var lines []*models.Thankful
+	for _, i := range matches[:min(len(matches), linesPerWord)] {
+		lines = append(lines, thankfuls[i])
+	}
+	return utils.RenderComponent(thankfulViews.WordLines(lines), ctx)
+}
+
 func (c *ThankfulController) RegisterViewRoutes() {
 	c.views.Use(middleware.RequireAuth)
 
+	c.views.Get("/", c.getThankfulWords, utils.RenderPage(thankfulViews.WordsPage))
 	c.views.Get("/:id/form", c.getThankful, c.getThankfulForm)
 }
 
@@ -91,6 +151,7 @@ func (c *ThankfulController) RegisterApiRoutes() {
 	c.api.Use(middleware.RequireAuth)
 
 	c.api.Post("/", c.createThankful)
+	c.api.Post("/words", c.getThankfulWordLines)
 	c.api.Put("/:id", c.getThankful, c.updateThankful)
 	c.api.Delete("/:id", c.getThankful, c.deleteThankful)
 }
