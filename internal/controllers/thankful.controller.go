@@ -112,7 +112,9 @@ func (c *ThankfulController) parseThankfulFromBody(ctx *fiber.Ctx, thankful *mod
 	}
 	thankful.Text = body.Text
 
-	if body.JournalID != "" {
+	// An item's forms post its journal id back unchanged, and that entry may
+	// since have been deleted, so only a new link is checked.
+	if body.JournalID != "" && (thankful.JournalID == nil || body.JournalID != thankful.JournalID.String()) {
 		journalUuid, err := uuid.Parse(body.JournalID)
 		if err != nil {
 			return err

@@ -200,7 +200,9 @@ func (c *ActionItemController) parseActionItemFromBody(ctx *fiber.Ctx, actionIte
 		actionItem.CompletedAt = nil
 	}
 
-	if body.JournalID != "" {
+	// An item's forms post its journal id back unchanged, and that entry may
+	// since have been deleted, so only a new link is checked.
+	if body.JournalID != "" && (actionItem.JournalID == nil || body.JournalID != actionItem.JournalID.String()) {
 		journalUuid, err := uuid.Parse(body.JournalID)
 		if err != nil {
 			return err
