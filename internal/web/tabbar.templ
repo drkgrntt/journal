@@ -14,12 +14,11 @@ type tabItem struct {
 }
 
 // tabItems are the signed-in app's main destinations, shown as a bottom bar
-// on phones (components/tabBar.css). Everything else (thankfuls, the marketing
-// links) stays in the slide-out menu.
+// on phones (components/tabBar.css). Everything else (actions, thankfuls,
+// the marketing links) stays in the slide-out menu.
 var tabItems = []tabItem{
 	{Key: "today", Href: "/dashboard", Label: "Today", Icon: "fa-pen-to-square"},
 	{Key: "journal", Href: "/journal", Label: "Journal", Icon: "fa-book-open"},
-	{Key: "actions", Href: "/action-items", Label: "Actions", Icon: "fa-list-check"},
 	{Key: "profile", Href: "/profile", Label: "Profile", Icon: "fa-user"},
 }
 
@@ -32,8 +31,6 @@ func activeTab(path string) string {
 		return "today"
 	case path == "/journal", strings.HasPrefix(path, "/journal/"):
 		return "journal"
-	case path == "/action-items", strings.HasPrefix(path, "/action-items/"):
-		return "actions"
 	case path == "/profile", strings.HasPrefix(path, "/profile/"):
 		return "profile"
 	}

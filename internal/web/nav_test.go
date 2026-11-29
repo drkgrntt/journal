@@ -34,8 +34,10 @@ func TestSignedInNav(t *testing.T) {
 	if got := strings.Count(html, "in-tab-bar"); got != len(tabItems) {
 		t.Errorf("%d links are hidden on phones, want %d", got, len(tabItems))
 	}
-	if !strings.Contains(html, `<li class="list-item"><a class="link" href="/thankfuls">`) {
-		t.Error("thankfuls should show in the menu at every width")
+	for _, href := range []string{"/action-items", "/thankfuls"} {
+		if !strings.Contains(html, `<li class="list-item"><a class="link" href="`+href+`">`) {
+			t.Errorf("%q should show in the menu at every width", href)
+		}
 	}
 	for _, gone := range []string{"/journal/new", "/reminders", "/api/auth/logout"} {
 		if strings.Contains(html, gone) {
