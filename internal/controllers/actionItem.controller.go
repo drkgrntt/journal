@@ -273,7 +273,10 @@ func (c *ActionItemController) createActionItem(ctx *fiber.Ctx) error {
 	}
 
 	if actionItem.HasJournal() {
-		c.db.Where("id = ?", actionItem.JournalID).First(&actionItem.Journal)
+		var journal models.Journal
+		if c.db.Where("id = ?", actionItem.JournalID).Limit(1).Find(&journal).RowsAffected == 1 {
+			actionItem.Journal = &journal
+		}
 	}
 
 	ctx.Set("X-Item-Id", actionItem.ID.String())
@@ -304,7 +307,10 @@ func (c *ActionItemController) updateActionItem(ctx *fiber.Ctx) error {
 	}
 
 	if actionItem.HasJournal() {
-		c.db.Where("id = ?", actionItem.JournalID).First(&actionItem.Journal)
+		var journal models.Journal
+		if c.db.Where("id = ?", actionItem.JournalID).Limit(1).Find(&journal).RowsAffected == 1 {
+			actionItem.Journal = &journal
+		}
 	}
 
 	ctx.Set("X-Item-Id", actionItem.ID.String())

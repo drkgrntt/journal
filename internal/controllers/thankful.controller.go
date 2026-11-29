@@ -185,7 +185,10 @@ func (c *ThankfulController) createThankful(ctx *fiber.Ctx) error {
 	}
 
 	if thankful.HasJournal() {
-		c.db.Where("id = ?", thankful.JournalID).First(&thankful.Journal)
+		var journal models.Journal
+		if c.db.Where("id = ?", thankful.JournalID).Limit(1).Find(&journal).RowsAffected == 1 {
+			thankful.Journal = &journal
+		}
 	}
 
 	ctx.Set("X-Item-Id", thankful.ID.String())
@@ -216,7 +219,10 @@ func (c *ThankfulController) updateThankful(ctx *fiber.Ctx) error {
 	}
 
 	if thankful.HasJournal() {
-		c.db.Where("id = ?", thankful.JournalID).First(&thankful.Journal)
+		var journal models.Journal
+		if c.db.Where("id = ?", thankful.JournalID).Limit(1).Find(&journal).RowsAffected == 1 {
+			thankful.Journal = &journal
+		}
 	}
 
 	ctx.Set("X-Item-Id", thankful.ID.String())
