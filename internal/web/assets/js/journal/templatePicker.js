@@ -2,6 +2,11 @@
 // empty, hidden picker for subscribers; the templates themselves are fetched
 // here at runtime, so the service worker's cached /journal/new page never holds
 // template text. Offline or on any error the picker simply stays hidden.
+//
+// A picked template is only a starting point: nothing is saved until the text
+// differs from it (see unwritten.js), so templates can be looked through freely.
+
+import { isUnwritten } from "./unwritten.js"
 
 function initTemplatePicker() {
 	const picker = document.getElementById("template-picker")
@@ -10,9 +15,12 @@ function initTemplatePicker() {
 
 	const select = picker.querySelector("select")
 	const entryEl = document.getElementById("entry")
-	if (!select || !entryEl) return
+	const form = entryEl?.form
+	if (!select || !form) return
 
 	let templates = []
+	// The option matching what the textarea was last filled from.
+	let selected = ""
 
 	fetch("/api/entry-templates", { headers: { Accept: "application/json" }, credentials: "same-origin" })
 		.then((response) => (response.ok ? response.json() : []))
@@ -31,21 +39,35 @@ function initTemplatePicker() {
 
 	select.addEventListener("change", async () => {
 		const template = templates.find((item) => item.id === select.value)
-		if (!template) return
+		const untouched = isUnwritten(form, entryEl)
 
-		if (entryEl.value.trim() !== "" && !(await window.confirmDialog("Replace what you've written with this template?", "Replace"))) {
-			select.value = ""
+		// "None" takes an untouched, unsaved template back out, and otherwise
+		// leaves the text alone.
+		if (!template) {
+			selected = ""
+			if (untouched && form.hasAttribute("hx-post")) fill("")
 			return
 		}
 
-		entryEl.value = template.body
-		// Go through the normal input event so autosave writes the on-device
-		// draft and schedules the server save like any typing would.
-		entryEl.dispatchEvent(new Event("input", { bubbles: true }))
+		if (!untouched && !(await window.confirmDialog("Replace what you've written with this template?", "Replace"))) {
+			select.value = selected
+			return
+		}
+
+		selected = template.id
+		fill(template.body)
 		entryEl.focus()
 		entryEl.setSelectionRange(entryEl.value.length, entryEl.value.length)
-		select.value = ""
 	})
+
+	function fill(text) {
+		entryEl.value = text
+		// Read back from the textarea, which normalizes line endings. Recorded
+		// before the input event so autosave already sees it as untouched.
+		form.dataset.templateText = entryEl.value
+		// The normal input event, so autosave reacts as it would to typing.
+		entryEl.dispatchEvent(new Event("input", { bubbles: true }))
+	}
 }
 
 htmx.onLoad(initTemplatePicker)

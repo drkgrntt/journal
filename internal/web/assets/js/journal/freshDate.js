@@ -1,9 +1,11 @@
+import { isUnwritten } from "./unwritten.js"
+
 // A new-entry form left open overnight would otherwise keep the date it loaded
 // with. When the tab becomes visible again, refresh the date to "now" - but only
 // while the entry is still genuinely new: nothing typed yet (so no autosave has
 // promoted the form to edit mode, which swaps hx-post for hx-put) and the date
-// was never touched by hand. Once someone starts writing, the date stays at when
-// they started.
+// was never touched by hand. An untouched template counts as nothing typed. Once
+// someone starts writing, the date stays at when they started.
 function initFreshDate() {
 	const form = document.getElementById("journal-form")
 	if (!form) return
@@ -32,7 +34,7 @@ function initFreshDate() {
 		}
 		if (touched) return
 		if (!form.hasAttribute("hx-post")) return
-		if (entryEl.value.trim() !== "") return
+		if (!isUnwritten(form, entryEl)) return
 
 		const now = new Date()
 		dateEl.value = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}T${pad(now.getHours())}:${pad(now.getMinutes())}`

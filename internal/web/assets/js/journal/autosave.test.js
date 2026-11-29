@@ -160,3 +160,41 @@ test("erasing typed text without submitting removes the draft", () => {
 	emit(form, "input")
 	assert.equal(drafts().length, 0)
 })
+
+function pickTemplate(form, text) {
+	form.entry.value = text
+	form.dataset.templateText = text
+	emit(form, "input")
+}
+
+test("an untouched template is neither drafted nor saved", async (t) => {
+	t.mock.timers.enable({ apis: ["setTimeout"] })
+	const form = newForm()
+	pickTemplate(form, "Today I felt")
+	form.rating = "4"
+	emit(form, "change")
+	t.mock.timers.tick(5000)
+
+	assert.equal(drafts().length, 0)
+	assert.equal(sent.length, 0)
+})
+
+test("editing a template saves it", async (t) => {
+	t.mock.timers.enable({ apis: ["setTimeout"] })
+	const form = newForm()
+	pickTemplate(form, "Today I felt")
+	form.entry.value = "Today I felt fine"
+	emit(form, "input")
+	t.mock.timers.tick(5000)
+
+	assert.equal(sent.length, 1)
+	assert.equal(sent[0].body.get("entry"), "Today I felt fine")
+})
+
+test("Done keeps an untouched template", () => {
+	const form = newForm()
+	pickTemplate(form, "Today I felt")
+	submitOffline(form)
+
+	assert.equal(drafts().length, 1)
+})

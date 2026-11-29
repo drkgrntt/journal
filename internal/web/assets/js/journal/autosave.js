@@ -1,5 +1,6 @@
 import { currentUserId } from "../utils/index.js"
 import { loadDraft, markDraftActive, newDraftId, removeDraft, saveDraft, sendEntry } from "../utils/drafts.js"
+import { isUnwritten } from "./unwritten.js"
 
 const AUTOSAVE_DELAY_MS = 1500
 const RETRY_DELAY_MS = 30 * 1000
@@ -23,7 +24,7 @@ function initAutosave() {
 	// session); the text is safe in an on-device draft until it can.
 	let needsRetry = false
 	// Done was pressed, so this entry is wanted even with no text (a rating
-	// alone, say). Until then an empty new entry isn't drafted or saved.
+	// alone, say). Until then an unwritten new entry isn't drafted or saved.
 	let submitted = false
 
 	// A brand-new entry gets a client-generated id, sent with every save, so
@@ -108,7 +109,7 @@ function initAutosave() {
 	function persistDraft() {
 		if (!draftId) return
 		const id = currentId()
-		if (!id && !submitted && (!entryEl || entryEl.value.trim() === "")) {
+		if (!id && !submitted && isUnwritten(form, entryEl)) {
 			removeDraft(currentUserId(), draftId)
 			return
 		}
@@ -133,8 +134,7 @@ function initAutosave() {
 		}
 
 		const id = currentId()
-		const entryEmpty = !entryEl || entryEl.value.trim() === ""
-		if (!id && !submitted && entryEmpty) return
+		if (!id && !submitted && isUnwritten(form, entryEl)) return
 
 		// FormData's default multipart/form-data encoding doesn't get the
 		// actionItemIds[]/thankfulIds[] bracket-stripping the server only
