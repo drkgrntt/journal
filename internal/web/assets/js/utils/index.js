@@ -61,6 +61,18 @@ export function setUnixValue(dateString, element) {
 }
 setToWindow("setUnixValue", setUnixValue);
 
+// Weekly is the gentler default for a suggested routine.
+const WEEKLY_MS = String(7 * 24 * 60 * 60 * 1000)
+
+export function suggestRoutine(button) {
+	const { elements } = button.form
+	elements.text.value = button.dataset.suggestion
+	elements.frequency.value = WEEKLY_MS
+	// Lets the select's own handler hide the custom-hours field.
+	elements.frequency.dispatchEvent(new Event("change"))
+}
+setToWindow("suggestRoutine", suggestRoutine)
+
 // Checking an action item/thankful off, editing one, or adding a new one
 // OOB-appends a hidden input into #action-item-ids/#thankful-ids (see
 // list.templ's hx-swap-oob) so a journal entry submitted afterward picks it

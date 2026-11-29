@@ -17,6 +17,13 @@ func recurringActionItemDefaultStartsAt(c *fiber.Ctx, recurringActionItem *model
 	return utils.GetDateInLocal(c, nil)
 }
 
+// Suggestions only prefill the new-routine form; nothing is created until it's
+// submitted.
+var suggestions = []string{
+	"Write down something you're thankful for",
+	"Write about something good lately",
+}
+
 templ Form(c *fiber.Ctx, recurringActionItem *models.RecurringActionItem) {
 	<form
 		id="recurring-action-item-form"
@@ -31,6 +38,21 @@ templ Form(c *fiber.Ctx, recurringActionItem *models.RecurringActionItem) {
 		hx-trigger="submit"
 		hx-swap-oob="outerHTML"
 	>
+		if recurringActionItem == nil {
+			<div class="suggestions">
+				<span class="label">Suggestions</span>
+				for _, suggestion := range suggestions {
+					<button
+						type="button"
+						class="button button-ghost button-sm"
+						data-suggestion={ suggestion }
+						onclick="suggestRoutine(this)"
+					>
+						{ suggestion }
+					</button>
+				}
+			</div>
+		}
 		<div class="field">
 			<input
 				can-blur

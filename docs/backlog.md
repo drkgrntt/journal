@@ -25,8 +25,6 @@ Last gathered 2026-11-28.
 
 | Item | Size | Source |
 |---|---|---|
-| Move thankfuls above actions | Small | [good days](ideas/good-day-logging.md) |
-| Two suggested routines | Small | [good days](ideas/good-day-logging.md) |
 | Try a routine as the good-day cue for a month (no code) | None | [good days](ideas/good-day-logging.md) |
 | Thankful reflection view | Medium | [good days](ideas/good-day-logging.md) |
 | Rewrite landing page and blog copy | Writing | [site copy](ideas/site-copy.md) |

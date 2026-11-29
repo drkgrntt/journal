@@ -3,6 +3,18 @@
 	flex-direction: column;
 	gap: 1rem;
 
+	.suggestions {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: .5rem;
+
+		button {
+			border-color: var(--border-color);
+			font-weight: 400;
+		}
+	}
+
 	.row {
 		display: flex;
 		flex-direction: column;

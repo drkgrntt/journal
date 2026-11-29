@@ -1,6 +1,6 @@
 # Ideas: keeping good days visible
 
-Status: ideas only. Written 2026-11-26, trimmed 2026-11-28. Nothing here was run or tested on a device. The one related fix (standalone thankfuls in export) has shipped.
+Status: ideas only. Written 2026-11-26, trimmed 2026-11-28. Nothing here was run or tested on a device. Shipped since: standalone thankfuls in export, thankfuls above actions, and the two suggested routines (so descriptions of the old layout below are history). The reflection view is still open.
 
 **Problem:** bad days get written about more than good days, so the record leans negative.
 
