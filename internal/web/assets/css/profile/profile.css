@@ -44,11 +44,21 @@
 		gap: 1rem;
 	}
 
+	/* An author display rule on .form children must not undo [hidden]. */
+	#blur-choices[hidden] {
+		display: none;
+	}
+
 	#blur-choices fieldset {
 		display: flex;
 		flex-direction: column;
 		gap: var(--space-2);
 		border: none;
+	}
+
+	/* A lone card keeps one column's width instead of stretching. */
+	.forms.single {
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
 	}
 
 	.plan-options {

@@ -218,6 +218,17 @@ templ blurTextToggle(c *fiber.Ctx) {
 	</div>
 }
 
+templ blurCard(c *fiber.Ctx) {
+	<div class="forms single">
+		<div class="form">
+			<h4>Blur</h4>
+			<p>Hides your writing from people nearby. Saved on this device.</p>
+			@blurTextToggle(c)
+			@blurChoices(c)
+		</div>
+	</div>
+}
+
 // blurChoices is shown and filled in by utils/index.js while blur mode is on.
 // The group values match the blur-group attributes in the views.
 templ blurChoices(c *fiber.Ctx) {
@@ -507,8 +518,7 @@ templ ProfilePage(c *fiber.Ctx) {
 	@web.Base(c, nil) {
 		<div id="profile-page">
 			<h1 class="heading">Profile</h1>
-			@blurTextToggle(c)
-			@blurChoices(c)
+			@blurCard(c)
 			<section class="group">
 				<h2 class="group-heading">Account</h2>
 				<div class="forms">
