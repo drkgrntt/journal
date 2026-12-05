@@ -2,9 +2,12 @@ package controllers
 
 import (
 	"fmt"
+	"io"
 	"journal/internal/jobs"
 	"journal/internal/models"
 	"journal/internal/testutil"
+	"net"
+	"net/http"
 	"strings"
 	"testing"
 	"time"
@@ -237,6 +240,97 @@ func TestRoutineEmailLinksTheNewItems(t *testing.T) {
 			if got := strings.Contains(body, id); got != tc.want {
 				t.Errorf("item %s in email = %v, want %v", id, got, tc.want)
 			}
+		}
+	})
+}
+
+// put sends a PUT over a real listener, since templ won't render under app.Test.
+func put(t *testing.T, tx *gorm.DB, user *models.User, path string) (int, string) {
+	t.Helper()
+	cronsEnabled = false
+	app := newAuthedTestApp(t, tx, user, &RecurringActionItemController{})
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	go app.Listener(ln)
+	t.Cleanup(func() { app.Shutdown() })
+
+	req, err := http.NewRequest(http.MethodPut, "http://"+ln.Addr().String()+path, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer res.Body.Close()
+	body, _ := io.ReadAll(res.Body)
+	return res.StatusCode, string(body)
+}
+
+func TestPauseAndResumeRoutine(t *testing.T) {
+	testutil.Tx(t, func(tx *gorm.DB) {
+		c := routineController(t, tx)
+		// Lapsed, to show neither needs a plan.
+		u := confirmedUser(t, tx, "pause@example.com", func(u *models.User) {
+			u.SubscriptionStatus = models.SubscriptionCanceled
+		})
+		r := dueRoutineFor(t, tx, u)
+		path := "/api/recurring-action-items/" + r.ID.String()
+		paused := func() bool {
+			return rawCount(t, tx, "recurring_action_items", "id = ? AND paused_at IS NOT NULL", r.ID) == 1
+		}
+		storedText := func() (text string) {
+			tx.Raw("SELECT text FROM recurring_action_items WHERE id = ?", r.ID).Scan(&text)
+			return text
+		}
+		before := storedText()
+
+		code, body := put(t, tx, u, path+"/pause")
+		if !is2xx(code) || !paused() || !strings.Contains(body, "/resume") {
+			t.Fatalf("pause: code %d, paused %v, body %s", code, paused(), body)
+		}
+		u.SubscriptionStatus = models.SubscriptionComped
+		if err := tx.Model(u).UpdateColumn("subscription_status", u.SubscriptionStatus).Error; err != nil {
+			t.Fatal(err)
+		}
+		c.createActionItemsAt(routineNow)
+		if n := itemsFor(t, tx, r); n != 0 {
+			t.Fatalf("paused routine created %d items", n)
+		}
+
+		code, body = put(t, tx, u, path+"/resume")
+		if !is2xx(code) || paused() || !strings.Contains(body, "/pause") {
+			t.Fatalf("resume: code %d, paused %v, body %s", code, paused(), body)
+		}
+		if storedText() != before {
+			t.Error("stored text changed")
+		}
+		c.createActionItemsAt(routineNow)
+		if n := itemsFor(t, tx, r); n != 1 {
+			t.Errorf("resumed routine has %d items, want 1", n)
+		}
+	})
+}
+
+func TestPauseRoutineRejectsOthers(t *testing.T) {
+	testutil.Tx(t, func(tx *gorm.DB) {
+		routineController(t, tx)
+		owner := confirmedUser(t, tx, "pause-owner@example.com")
+		other := confirmedUser(t, tx, "pause-other@example.com")
+		r := dueRoutineFor(t, tx, owner)
+		path := "/api/recurring-action-items/" + r.ID.String() + "/pause"
+
+		if code, _ := put(t, tx, other, path); code != http.StatusNotFound {
+			t.Errorf("another user: code %d, want 404", code)
+		}
+		anonymous := newTestApp(t, tx, &RecurringActionItemController{})
+		if code, _ := send(t, anonymous, http.MethodPut, path, nil); code != http.StatusUnauthorized {
+			t.Errorf("signed out: code %d, want 401", code)
+		}
+		if n := rawCount(t, tx, "recurring_action_items", "id = ? AND paused_at IS NOT NULL", r.ID); n != 0 {
+			t.Error("routine was paused")
 		}
 	})
 }

@@ -247,10 +247,12 @@ func (c *RecurringActionItemController) RegisterViewRoutes() {
 func (c *RecurringActionItemController) RegisterApiRoutes() {
 	c.api.Use(middleware.RequireAuth)
 
-	// Creating needs an active plan; editing or deleting what already exists
-	// never does.
+	// Creating needs an active plan; editing, pausing, resuming or deleting what
+	// already exists never does.
 	c.api.Post("/", middleware.RequireSubscription, c.createRecurringActionItem)
 	c.api.Put("/:id", c.getRecurringActionItem, c.updateRecurringActionItem)
+	c.api.Put("/:id/pause", c.getRecurringActionItem, c.pauseRecurringActionItem)
+	c.api.Put("/:id/resume", c.getRecurringActionItem, c.resumeRecurringActionItem)
 	c.api.Delete("/:id", c.getRecurringActionItem, c.deleteRecurringActionItem)
 }
 
@@ -352,6 +354,42 @@ func (c *RecurringActionItemController) updateRecurringActionItem(ctx *fiber.Ctx
 	}
 
 	return utils.RenderComponents(components, ctx)
+}
+
+// Pausing stops new action items; ones already created are left alone. Resuming
+// goes back to the normal schedule rule, so nothing is backfilled.
+func (c *RecurringActionItemController) pauseRecurringActionItem(ctx *fiber.Ctx) error {
+	recurringActionItem := utils.GetLocal[models.RecurringActionItem](ctx, utils.LocalRecurringActionItem)
+	pausedAt := recurringActionItem.PausedAt
+	if pausedAt == nil {
+		now := time.Now().UTC()
+		pausedAt = &now
+	}
+	return c.setPausedAt(ctx, recurringActionItem, pausedAt)
+}
+
+func (c *RecurringActionItemController) resumeRecurringActionItem(ctx *fiber.Ctx) error {
+	recurringActionItem := utils.GetLocal[models.RecurringActionItem](ctx, utils.LocalRecurringActionItem)
+	return c.setPausedAt(ctx, recurringActionItem, nil)
+}
+
+func (c *RecurringActionItemController) setPausedAt(ctx *fiber.Ctx, recurringActionItem *models.RecurringActionItem, pausedAt *time.Time) error {
+	user := utils.GetLocal[models.User](ctx, utils.LocalCurrentUser)
+	// UpdateColumns skips the save hooks, which would re-encrypt the text.
+	err := c.db.Model(&models.RecurringActionItem{}).
+		Where("id = ?", recurringActionItem.ID).
+		UpdateColumns(map[string]any{
+			"paused_at":       pausedAt,
+			"updated_at":      time.Now().UTC(),
+			"last_updater_id": user.ID,
+		}).Error
+	if err != nil {
+		utils.SetRequestError(ctx, err)
+		return ctx.Status(http.StatusInternalServerError).JSON(fiber.Map{"message": "Error updating recurring action item"})
+	}
+	recurringActionItem.PausedAt = pausedAt
+
+	return utils.RenderComponent(recurringActionItems.ListItem(ctx, recurringActionItem), ctx)
 }
 
 func (c *RecurringActionItemController) deleteRecurringActionItem(ctx *fiber.Ctx) error {

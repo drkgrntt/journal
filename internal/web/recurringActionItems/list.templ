@@ -34,6 +34,12 @@ templ ListItem(c *fiber.Ctx, recurringActionItem *models.RecurringActionItem) {
 			if recurringActionItem.EmailMe {
 				<i class="fa fa-envelope" aria-label="Emails you when it comes up" title="Emails you when it comes up"></i>
 			}
+			if recurringActionItem.IsPaused() {
+				<span class="paused">
+					<i class="fa fa-pause" aria-hidden="true"></i>
+					Paused
+				</span>
+			}
 		</div>
 		<div class="info">
 			<p can-blur blur-group="actions" can-reveal tabindex="0" class="text">
@@ -49,6 +55,25 @@ templ ListItem(c *fiber.Ctx, recurringActionItem *models.RecurringActionItem) {
 					>
 						Edit
 					</button>
+					if recurringActionItem.IsPaused() {
+						<button
+							class="action-link"
+							aria-label="Resume recurring action item"
+							hx-put={ fmt.Sprintf("/api/recurring-action-items/%s/resume", recurringActionItem.ID.String()) }
+							hx-swap="none"
+						>
+							Resume
+						</button>
+					} else {
+						<button
+							class="action-link"
+							aria-label="Pause recurring action item"
+							hx-put={ fmt.Sprintf("/api/recurring-action-items/%s/pause", recurringActionItem.ID.String()) }
+							hx-swap="none"
+						>
+							Pause
+						</button>
+					}
 					<button
 						class="action-link danger"
 						aria-label="Delete recurring action item"
