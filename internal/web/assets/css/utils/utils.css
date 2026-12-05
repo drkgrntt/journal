@@ -3,7 +3,7 @@
 }
 
 [can-blur] {
-	filter: blur(3px);
+	filter: blur(var(--blur-radius, 3px));
 }
 
 /* Blurred, tappable text: a tap reveals it for a moment (utils/index.js). */

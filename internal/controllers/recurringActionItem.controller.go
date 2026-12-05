@@ -13,6 +13,7 @@ import (
 	"journal/internal/web/recurringActionItems"
 	"net/http"
 	"os"
+	"strings"
 	"time"
 
 	"github.com/a-h/templ"
@@ -92,7 +93,7 @@ func (c *RecurringActionItemController) createActionItemsAt(now time.Time) {
 	subscribed := c.subscribedCreators(recurringActionItems)
 
 	var actionItems []*models.ActionItem
-	var emailCreators []uuid.UUID
+	var emailItems []*models.ActionItem
 	for _, recurringActionItem := range recurringActionItems {
 		// A routine whose owner's plan has lapsed just waits; it picks up
 		// again whenever the plan does.
@@ -119,7 +120,7 @@ func (c *RecurringActionItemController) createActionItemsAt(now time.Time) {
 		}
 		actionItems = append(actionItems, &actionItem)
 		if recurringActionItem.EmailMe {
-			emailCreators = append(emailCreators, *recurringActionItem.CreatorID)
+			emailItems = append(emailItems, &actionItem)
 		}
 	}
 
@@ -140,16 +141,27 @@ func (c *RecurringActionItemController) createActionItemsAt(now time.Time) {
 		return
 	}
 
-	c.emailRoutineOwners(emailCreators)
+	c.emailRoutineOwners(emailItems)
 }
 
 // emailRoutineOwners sends one short email to each owner (once, even if several
 // of their routines came up together) who asked to be emailed. Like the daily
 // reminder email it only goes to a confirmed address, and it never contains
 // the routine's text: jobs are stored unencrypted, and the text is private.
-func (c *RecurringActionItemController) emailRoutineOwners(ids []uuid.UUID) {
-	if len(ids) == 0 {
+// The link names the new action items by ID so the page can highlight them. The
+// IDs sit in the fragment, which browsers don't send to the server.
+func (c *RecurringActionItemController) emailRoutineOwners(items []*models.ActionItem) {
+	if len(items) == 0 {
 		return
+	}
+	var ids []uuid.UUID
+	itemIDs := map[uuid.UUID][]string{}
+	for _, item := range items {
+		owner := *item.CreatorID
+		if _, seen := itemIDs[owner]; !seen {
+			ids = append(ids, owner)
+		}
+		itemIDs[owner] = append(itemIDs[owner], item.ID.String())
 	}
 	var users []*models.User
 	err := c.db.
@@ -167,7 +179,7 @@ func (c *RecurringActionItemController) emailRoutineOwners(ids []uuid.UUID) {
 			Name: emails.GENERAL,
 			Variables: &emails.GeneralVariables{
 				Subject: "A routine is ready",
-				Message: fmt.Sprintf("A routine of yours just came up. Whenever you're ready: %s/dashboard", os.Getenv("ROOT_URL")),
+				Message: fmt.Sprintf("A routine of yours just came up. Whenever you're ready: %s/dashboard#new=%s", os.Getenv("ROOT_URL"), strings.Join(itemIDs[user.ID], ",")),
 			},
 			Recipients: []*emails.EmailRecipient{{Name: user.FullName(), Email: user.Email}},
 		}

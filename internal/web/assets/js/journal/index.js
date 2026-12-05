@@ -1,4 +1,5 @@
 import "./textToSpeech.js"
+import "./highlightLinked.js"
 import "./autosave.js"
 import "./templatePicker.js"
 import "./freshDate.js"

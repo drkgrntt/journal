@@ -9,6 +9,7 @@ Last gathered 2026-11-28.
 | Item | Size | Source |
 |---|---|---|
 | Restore never tried with a real R2 backup | About an hour | [backup restore](backup-restore.md) |
+| `journal/autosave.test.js` hangs under `node --test` | Small | found 2026-12-05 |
 | Dictated text isn't autosaved or drafted until something else changes: `journal/textToSpeech.js` sets the value without firing `input` | Small | found 2026-11-28 |
 
 ## Unverified

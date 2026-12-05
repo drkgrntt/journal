@@ -44,6 +44,12 @@
 		}
 	}
 
+	/* Cloud words get large, so their blur grows with them. This is 3px at
+	   16px: readable if you know the word, not if you don't. */
+	.word [can-blur] {
+		--blur-radius: .19em;
+	}
+
 	/* The app colours spans itself; these take the size's colour instead. */
 	.word span {
 		color: inherit;

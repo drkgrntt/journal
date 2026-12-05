@@ -1,6 +1,7 @@
 package controllers
 
 import (
+	"fmt"
 	"journal/internal/jobs"
 	"journal/internal/models"
 	"journal/internal/testutil"
@@ -199,6 +200,43 @@ func TestCreateActionItemsLapsedOwnerGetsNoEmail(t *testing.T) {
 
 		if got := emailJobsFor(t, tx, u); got != 0 {
 			t.Fatalf("email jobs = %d for a lapsed owner, want 0", got)
+		}
+	})
+}
+
+func TestRoutineEmailLinksTheNewItems(t *testing.T) {
+	testutil.Tx(t, func(tx *gorm.DB) {
+		c := routineController(t, tx)
+		t.Setenv("ROOT_URL", "https://example.test")
+		emailMe := func(r *models.RecurringActionItem) { r.EmailMe = true }
+		u := confirmedUser(t, tx, "routine-link@example.com")
+		other := confirmedUser(t, tx, "routine-link-other@example.com")
+		first := dueRoutineFor(t, tx, u, emailMe)
+		second := dueRoutineFor(t, tx, u, emailMe)
+		quiet := dueRoutineFor(t, tx, u)
+		theirs := dueRoutineFor(t, tx, other, emailMe)
+
+		c.createActionItemsAt(routineNow)
+
+		var job models.Job
+		if err := tx.Where("creator_id = ?", u.ID).First(&job).Error; err != nil {
+			t.Fatal(err)
+		}
+		body := fmt.Sprintf("%s", job.Metadata)
+		if !strings.Contains(body, "https://example.test/dashboard#new=") {
+			t.Fatalf("no highlight link in %s", body)
+		}
+		for _, tc := range []struct {
+			routine *models.RecurringActionItem
+			want    bool
+		}{{first, true}, {second, true}, {quiet, false}, {theirs, false}} {
+			var id string
+			if err := tx.Raw("SELECT id FROM action_items WHERE recurring_action_item_id = ?", tc.routine.ID).Scan(&id).Error; err != nil || id == "" {
+				t.Fatalf("no item for routine: %v", err)
+			}
+			if got := strings.Contains(body, id); got != tc.want {
+				t.Errorf("item %s in email = %v, want %v", id, got, tc.want)
+			}
 		}
 	})
 }

@@ -359,7 +359,7 @@ function isEmptyField(element) {
 function applyBlur(element) {
 	const revealed = element.dataset.revealed === "true"
 	const blur = blursGroup(element.getAttribute("blur-group")) && !isRevealingAll() && !isEmptyField(element) && !revealed
-	element.style.filter = blur ? "blur(3px)" : "none"
+	element.style.filter = blur ? "blur(var(--blur-radius, 3px))" : "none"
 }
 
 // "Reveal for now" (the eye in the header) unblurs everything without touching

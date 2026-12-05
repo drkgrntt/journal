@@ -92,6 +92,13 @@
 		border-bottom: 1px solid var(--border-color);
 	}
 
+	/* The item a routine email linked to. */
+	.item.linked {
+		background-color: color-mix(in srgb, var(--accent) 18%, transparent);
+		box-shadow: inset 3px 0 0 var(--accent);
+		padding-left: .5rem;
+	}
+
 	.completed, .created {
 		font-size: .7rem;
 		font-style: italic;
