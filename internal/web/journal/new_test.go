@@ -36,3 +36,30 @@ func TestEntryBodyPutsThankfulsAboveActions(t *testing.T) {
 		t.Errorf("want journal, thankfuls, actions; got positions %d, %d, %d", journalForm, thankfuls, actions)
 	}
 }
+
+func outstandingHTML(t *testing.T, items []*models.ActionItem) string {
+	t.Helper()
+	app := fiber.New()
+	ctx := app.AcquireCtx(&fasthttp.RequestCtx{})
+	defer app.ReleaseCtx(ctx)
+	ctx.Locals(utils.LocalOutstandingActionItems, &items)
+	var out strings.Builder
+	if err := OutstandingActionItems(ctx).Render(context.Background(), &out); err != nil {
+		t.Fatal(err)
+	}
+	return out.String()
+}
+
+func TestOutstandingActionItemsFragment(t *testing.T) {
+	if got := strings.TrimSpace(outstandingHTML(t, nil)); got != "" {
+		t.Errorf("no items should render nothing, got %q", got)
+	}
+	item := &models.ActionItem{Base: &models.Base{}, Text: "call the dentist"}
+	html := outstandingHTML(t, []*models.ActionItem{item})
+	if !strings.Contains(html, "Outstanding:") || !strings.Contains(html, "call the dentist") {
+		t.Errorf("want heading and item, got %s", html)
+	}
+	if strings.Contains(html, `id="action-item-list"`) {
+		t.Error("the outstanding list must not reuse the primary list's id")
+	}
+}

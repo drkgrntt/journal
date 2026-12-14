@@ -5,6 +5,7 @@ import (
 	"journal/internal/models"
 	"journal/internal/utils"
 	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
@@ -265,5 +266,26 @@ func TestCreateJournalDraftIDIsPerUser(t *testing.T) {
 	}
 	if !strings.Contains(bj.Entry, secretB) {
 		t.Errorf("B's entry = %q", bj.Entry)
+	}
+}
+
+// The fragment holds decrypted items, so it must never be cached. (Ownership of
+// its items is covered by setOutstandingActionItems above; under app.Test the
+// render step answers 400 "context canceled", so only the header is checked.)
+func TestOutstandingFragmentIsNoStore(t *testing.T) {
+	j := &JournalController{}
+	app := fiber.New()
+	app.Use(func(ctx *fiber.Ctx) error {
+		ctx.Locals(utils.LocalOutstandingActionItems, &[]*models.ActionItem{})
+		return ctx.Next()
+	})
+	app.Get("/x", j.renderOutstandingActionItems)
+
+	res, err := app.Test(httptest.NewRequest(http.MethodGet, "/x", nil))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := res.Header.Get("Cache-Control"); got != "no-store" {
+		t.Errorf("Cache-Control = %q, want no-store", got)
 	}
 }

@@ -50,6 +50,14 @@ func (c *JournalController) setOutstandingActionItems(ctx *fiber.Ctx) error {
 	return ctx.Next()
 }
 
+// renderOutstandingActionItems serves just the Outstanding block, for a
+// new-entry tab that has been in the background. no-store: it holds decrypted
+// items and must never land in a cache.
+func (c *JournalController) renderOutstandingActionItems(ctx *fiber.Ctx) error {
+	ctx.Set("Cache-Control", "no-store")
+	return utils.RenderComponent(journal.OutstandingActionItems(ctx), ctx)
+}
+
 // loadJournal fetches one of the user's journals with the associations the
 // edit/update paths need.
 func (c *JournalController) loadJournal(userID uuid.UUID, id string) (models.Journal, error) {
@@ -375,6 +383,7 @@ func (c *JournalController) RegisterViewRoutes() {
 	c.views.Get("/", middleware.SetJournalTypes, c.getJournals, utils.RenderPage(journal.ListPage))
 	c.views.Get("/new", middleware.SetJournalTypes, middleware.SetRatings, c.setOutstandingActionItems, middleware.SetDailyReminder, utils.RenderPage(journal.NewPage))
 	c.views.Get("/list", c.getJournals, utils.RenderPage(journal.ListItems))
+	c.views.Get("/new/outstanding", c.setOutstandingActionItems, c.renderOutstandingActionItems)
 
 	c.views.Get("/:id", c.getJournal, c.getSurroundingJournals, utils.RenderPage(journal.ViewPage))
 	c.views.Get("/:id/edit", c.getJournal, middleware.SetJournalTypes, middleware.SetRatings, utils.RenderPage(journal.EditPage))

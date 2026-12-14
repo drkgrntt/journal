@@ -37,13 +37,21 @@ templ EntryBody(c *fiber.Ctx) {
 				@actionItems.Form(c, nil, nil)
 				@actionItems.List(c, []*models.ActionItem{}, true)
 				<br/>
-				if len(getOutstandingActionItems(c)) > 0 {
-					<h4>Outstanding:</h4>
-					@actionItems.List(c, getOutstandingActionItems(c), false)
-				}
+				<div id="outstanding-action-items" data-refresh-url="/journal/new/outstanding">
+					@OutstandingActionItems(c)
+				</div>
 			</div>
 		</div>
 	</div>
+}
+
+// OutstandingActionItems is the "Outstanding" block of the margin, on its own so
+// journal/outstandingRefresh.js can refetch it when a stale tab comes back.
+templ OutstandingActionItems(c *fiber.Ctx) {
+	if len(getOutstandingActionItems(c)) > 0 {
+		<h4>Outstanding:</h4>
+		@actionItems.List(c, getOutstandingActionItems(c), false)
+	}
 }
 
 // DailyReminder renders the day's reminder, if the user has any, above a page's heading.
