@@ -52,8 +52,14 @@ function initOutstandingRefresh() {
 			const tpl = document.createElement("template")
 			tpl.innerHTML = html
 			// Items added since the page loaded are already in the main list.
+			// Look only there: the old copy of this block is still in the page.
+			const mainList = document.getElementById("action-item-list")
 			tpl.content.querySelectorAll("[action-item]").forEach((li) => {
-				if (li.id && document.getElementById(li.id)) li.remove()
+				if (!li.id || !mainList?.querySelector(`[id="${CSS.escape(li.id)}"]`)) return
+				// Each item is followed by an out-of-band div that adds its id to the entry form.
+				const next = li.nextElementSibling
+				if (next?.hasAttribute("hx-swap-oob")) next.remove()
+				li.remove()
 			})
 			if (!tpl.content.querySelector("[action-item]")) tpl.innerHTML = ""
 
