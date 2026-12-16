@@ -1,5 +1,6 @@
 export * from "./dates.js"
 import { groupBlurred, parseShown, revealActive } from "./blurState.js"
+import { isNewVisit, queueIsStale } from "./pendingVisit.js"
 
 export function setToWindow(key, item) {
 	window[key] = item
@@ -93,16 +94,45 @@ function snapshotPendingContainers() {
 }
 htmx.onLoad(snapshotPendingContainers)
 
-const PAGE_LOAD_TIME = Date.now()
-const STALE_QUEUE_THRESHOLD_MS = 30 * 60 * 1000
+// A visit starts at page load, and again whenever the tab returns after a
+// long absence (an installed app resumed from the background hours later).
+// Whatever was queued before a visit started was checked off in an earlier
+// one.
+let visitStart = Date.now()
+let hiddenAt = null
+
+function resetPendingContainers() {
+	for (const id of PENDING_CONTAINER_IDS) {
+		const container = document.getElementById(id)
+		if (container) container.innerHTML = container.dataset.pendingSnapshot ?? ""
+	}
+}
+
+document.addEventListener("visibilitychange", () => {
+	if (document.visibilityState === "hidden") {
+		hiddenAt = Date.now()
+		return
+	}
+	const now = Date.now()
+	const newVisit = isNewVisit(hiddenAt, now)
+	hiddenAt = null
+	if (!newVisit) return
+	visitStart = now
+	// Leave the queue alone if an entry is mid-draft: what was checked off
+	// while writing it belongs to it.
+	if (document.querySelector("[data-draft-started]")) return
+	resetPendingContainers()
+})
 
 // A brand-new entry's containers start empty, so resetting means discarding
 // anything queued before this draft started - but only once the queue has
 // actually been sitting a while (this page staying open for a long stretch,
 // e.g. items checked off hours earlier). Something checked off seconds
 // before typing begins is presumably meant for this entry, so a fresh queue
-// is left alone. An existing entry's containers start pre-seeded with its
-// real, saved associations - there's no equivalent "session" there, so
+// is left alone. "A while" is counted from the start of the current visit
+// (see visitStart), not from page load, so a page resumed after hours in the
+// background doesn't discard what the routine just queued. An existing
+// entry's containers start pre-seeded with its real, saved associations - there's no equivalent "session" there, so
 // editing it always resets back to that saved set, discarding anything
 // queued from interacting with unrelated items elsewhere on the page (e.g.
 // the Outstanding sidebar on an old entry you're just reviewing). Only fires
@@ -114,12 +144,9 @@ export function resetPendingActionItemIds(event) {
 	textarea.dataset.draftStarted = "true"
 
 	const isExistingEntry = textarea.form && textarea.form.dataset.existing === "true"
-	if (!isExistingEntry && Date.now() - PAGE_LOAD_TIME < STALE_QUEUE_THRESHOLD_MS) return
+	if (!isExistingEntry && !queueIsStale(visitStart, Date.now())) return
 
-	for (const id of PENDING_CONTAINER_IDS) {
-		const container = document.getElementById(id)
-		if (container) container.innerHTML = container.dataset.pendingSnapshot ?? ""
-	}
+	resetPendingContainers()
 }
 setToWindow("resetPendingActionItemIds", resetPendingActionItemIds)
 
