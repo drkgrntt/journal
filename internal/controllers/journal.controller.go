@@ -517,6 +517,11 @@ func (c *JournalController) updateJournal(ctx *fiber.Ctx) error {
 	user := utils.GetLocal[models.User](ctx, utils.LocalCurrentUser)
 	journal.Base.LastUpdaterID = &user.ID
 
+	// Saving sets journal_id on whatever is attached, so drop anything that
+	// already belongs to a different entry.
+	journal.ActionItems = models.AttachableActionItems(journal.ActionItems, journal.ID)
+	journal.Thankfuls = models.AttachableThankfuls(journal.Thankfuls, journal.ID)
+
 	err = c.db.Save(journal).Error
 	if err != nil {
 		utils.SetRequestError(ctx, err)

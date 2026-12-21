@@ -33,7 +33,9 @@ type Journal struct {
 
 	IsEncrypted bool `gorm:"type:bool;not null" json:"isEncrypted"`
 
-	OutstandingActionItems []*ActionItem `json:"outstandingActionItems,omitempty"`
+	// Display only. Without gorm:"-" GORM treats it as an association, and
+	// every Save sets journal_id on all of these items.
+	OutstandingActionItems []*ActionItem `gorm:"-" json:"outstandingActionItems,omitempty"`
 	NextJournal            *Journal      `gorm:"-" json:"nextJournal,omitempty"`
 	PreviousJournal        *Journal      `gorm:"-" json:"previousJournal,omitempty"`
 }
@@ -90,4 +92,28 @@ func (j *Journal) AfterFind(tx *gorm.DB) error {
 		return err
 	}
 	return nil
+}
+
+// AttachableActionItems keeps the items a journal may take: ones with no
+// journal yet, or already on this one. An item that belongs to another entry
+// is never moved by a save.
+func AttachableActionItems(items []*ActionItem, journalID uuid.UUID) []*ActionItem {
+	kept := make([]*ActionItem, 0, len(items))
+	for _, item := range items {
+		if !item.HasJournal() || *item.JournalID == journalID {
+			kept = append(kept, item)
+		}
+	}
+	return kept
+}
+
+// AttachableThankfuls is AttachableActionItems for thankfuls.
+func AttachableThankfuls(items []*Thankful, journalID uuid.UUID) []*Thankful {
+	kept := make([]*Thankful, 0, len(items))
+	for _, item := range items {
+		if !item.HasJournal() || *item.JournalID == journalID {
+			kept = append(kept, item)
+		}
+	}
+	return kept
 }
