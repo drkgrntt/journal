@@ -42,7 +42,20 @@ globalThis.fetch = async (url, init) => {
 	return { ok: true, status: 201, type: "basic", json: async () => ({ id: "server-1" }) }
 }
 
+// Two things would hold node open after the tests end, and neither is under
+// test. utils/index.js starts a 5 second interval as soon as it loads (it
+// reads sessionStorage, which doesn't exist here), and a form that couldn't
+// save schedules a 30 second retry. Drop the first; don't wait on the second.
+const realSetInterval = globalThis.setInterval
+const realSetTimeout = globalThis.setTimeout
+globalThis.setInterval = () => 0
+globalThis.setTimeout = (fn, ms, ...args) => {
+	const timer = realSetTimeout(fn, ms, ...args)
+	if (ms >= 30 * 1000) timer.unref()
+	return timer
+}
 await import("./autosave.js")
+globalThis.setInterval = realSetInterval
 const initAutosave = onLoad.at(-1)
 
 class FakeForm extends EventTarget {
