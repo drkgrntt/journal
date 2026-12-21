@@ -18,12 +18,17 @@ export function textToSpeech(button, inputQuery) {
 
 	recognition.onresult = function(event) {
 		const input = document.querySelector(inputQuery)
+		let added = false
 		for (let i = event.resultIndex; i < event.results.length; i++) {
 			if (!event.results[i].isFinal) continue
 			const transcript = event.results[i][0].transcript
 			const needsSpace = input.value && !/\s$/.test(input.value) && !/^\s/.test(transcript)
 			input.value = input.value + (needsSpace ? " " : "") + transcript
+			added = true
 		}
+		// Setting .value doesn't fire "input", so the journal form's autosave
+		// and draft saving wouldn't see dictated text until something else changed.
+		if (added) input.dispatchEvent(new Event("input", { bubbles: true }))
 	};
 
 	recognition.onstart = function() {
