@@ -1,7 +1,11 @@
 package utils
 
 import (
+	"bytes"
+	"journal/internal/logger"
 	"net/http/httptest"
+	"os"
+	"strings"
 	"testing"
 
 	"github.com/gofiber/fiber/v2"
@@ -132,5 +136,30 @@ func TestGetDateInLocal(t *testing.T) {
 				t.Fatal(err)
 			}
 		})
+	}
+}
+
+// A missing local is normal (signed-out visitors have no current user), so it
+// must not log. A value of the wrong type is a real bug and must still log.
+func TestGetLocalLogging(t *testing.T) {
+	var out bytes.Buffer
+	logger.SetOutput(&out)
+	defer logger.SetOutput(os.Stdout)
+
+	runHandler(t, "/", func(c *fiber.Ctx) error {
+		GetLocal[string](c, "missing")
+		return nil
+	})
+	if out.Len() != 0 {
+		t.Errorf("missing key logged: %q", out.String())
+	}
+
+	runHandler(t, "/", func(c *fiber.Ctx) error {
+		c.Locals("k", 5)
+		GetLocal[string](c, "k")
+		return nil
+	})
+	if !strings.Contains(out.String(), "Unable to cast") {
+		t.Errorf("type mismatch not logged: %q", out.String())
 	}
 }

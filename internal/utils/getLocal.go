@@ -10,7 +10,8 @@ import (
 func GetLocal[T any](ctx *fiber.Ctx, key string) *T {
 	valueInterface := ctx.Locals(key)
 	if valueInterface == nil {
-		logger.Warn("No locals found for key: ", "key", key)
+		// Not logged: a missing local is normal, e.g. a signed-out visitor
+		// has no current user.
 		return nil
 	}
 	value, ok := valueInterface.(*T)

@@ -1,7 +1,6 @@
 package middleware
 
 import (
-	"journal/internal/logger"
 	"journal/internal/models"
 	"journal/internal/utils"
 	"net/http"
@@ -22,7 +21,6 @@ func RequireAuth(ctx *fiber.Ctx) error {
 	if user != nil {
 		return ctx.Next()
 	}
-	logger.Warn("No current user found")
 
 	method := ctx.Method()
 	isRead := method == fiber.MethodGet || method == fiber.MethodHead

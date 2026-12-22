@@ -1,11 +1,14 @@
 package middleware
 
 import (
+	"bytes"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"testing"
 	"time"
 
+	"journal/internal/logger"
 	"journal/internal/models"
 	"journal/internal/utils"
 
@@ -147,5 +150,20 @@ func TestFilterBots(t *testing.T) {
 				t.Errorf("status = %d, want %d", res.StatusCode, tt.want)
 			}
 		})
+	}
+}
+
+func TestRequireAuthDoesNotLogSignedOutVisitors(t *testing.T) {
+	var out bytes.Buffer
+	logger.SetOutput(&out)
+	defer logger.SetOutput(os.Stdout)
+
+	app := fiber.New()
+	app.Get("/", RequireAuth, func(c *fiber.Ctx) error { return c.SendString("ok") })
+	if _, err := app.Test(httptest.NewRequest(http.MethodGet, "/", nil)); err != nil {
+		t.Fatal(err)
+	}
+	if out.Len() != 0 {
+		t.Errorf("signed-out request logged: %q", out.String())
 	}
 }
