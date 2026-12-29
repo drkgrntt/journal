@@ -33,7 +33,7 @@ func Main(m *testing.M) int {
 	url := os.Getenv("TEST_DATABASE_URL")
 	if url == "" {
 		ctx := context.Background()
-		c, err := tcpostgres.Run(ctx, "postgres:16-alpine",
+		c, err := tcpostgres.Run(ctx, "postgres:17-alpine",
 			tcpostgres.WithDatabase("journal_test"),
 			tcpostgres.WithUsername("test"),
 			tcpostgres.WithPassword("test"),

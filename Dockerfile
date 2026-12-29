@@ -16,11 +16,11 @@ RUN templ generate
 RUN CGO_ENABLED=0 go build -trimpath -o /out/app ./cmd/api
 
 # ---- runtime stage ----
-FROM alpine:3.20
-# postgresql-client provides pg_dump, used by the nightly backup job.
-# Alpine 3.20 ships pg_dump 16, newer than the host's Postgres 13 -- that's
-# fine, pg_dump supports dumping from older server versions.
-RUN apk add --no-cache ca-certificates tzdata postgresql-client \
+FROM alpine:3.21
+# postgresql17-client provides pg_dump, used by the nightly backup job.
+# pg_dump must be the same major version as the host's Postgres (17), or newer:
+# an older pg_dump refuses a newer server. Bump this with the server.
+RUN apk add --no-cache ca-certificates tzdata postgresql17-client \
     && adduser -D -H appuser
 WORKDIR /app
 COPY --from=build /out/app ./app

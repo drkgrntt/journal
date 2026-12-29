@@ -1,6 +1,6 @@
 # Restoring from a backup
 
-Status: **rehearsed locally 2026-11-28 with seeded data, never with a real production backup.** Dump (same `pg_dump` flags, Postgres 16), restore, row counts and key check all worked, and a wrong key was reported. Downloading from R2 was not tried.
+Status: **rehearsed locally 2026-11-28 with seeded data, never with a real production backup.** Dump (same `pg_dump` flags, Postgres 16 at the time; the server and image are now 17, not yet re-rehearsed), restore, row counts and key check all worked, and a wrong key was reported. Downloading from R2 was not tried.
 
 ## What exists
 
